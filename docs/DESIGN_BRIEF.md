@@ -15,7 +15,7 @@
 
 ## 2. Elevator pitch
 
-You start out as a tiny gardener with a compost bin. You pick up fallen leaves and scraps by hand and dump them in the bin. The rotting heap makes rich soil, which is your money. Soil buys upgrades, and rich compost starts **hatching strange creatures** that help you out. A single backyard heap grows into a living, otherworldly ecosystem.
+A **3D, first-person** incremental game. You start out as a gardener with a compost bin. You pick up fallen leaves and scraps by hand and dump them in the bin. The rotting heap makes rich soil, which is your money. Soil buys upgrades, and rich compost starts **hatching strange creatures** that help you out. A single backyard heap grows into a living, otherworldly ecosystem.
 
 ## 3. Pillars (the test for every feature)
 
@@ -32,7 +32,7 @@ Walk around → Pick up organic matter (carry limit) → Dump into compost bin
 Buy upgrades / hatch creatures  ←  Earn Soil (currency)  ←  Compost breaks down over time
 ```
 
-- **Active part:** movement, gathering, carry capacity, timing your bin runs. You may also turn or stir the heap to speed it up.
+- **Active part:** walk around in first person, **click leaves to pick them up** (upgrades to hands and tools come later), and **press a key to dump** at the bin. Also carry capacity and timing your bin runs. You may also turn or stir the heap to speed it up.
 - **Semi-idle part:** creatures that hatch take over tasks such as gathering, carrying or stirring. The player's job shifts to managing, expanding and making choices.
 
 ## 5. Progression sketch (to be refined during buckets)

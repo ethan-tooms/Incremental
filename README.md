@@ -8,13 +8,25 @@ An active-to-idle incremental game: gather scraps, feed the heap, hatch strange 
 
 ## Running it
 
-Needs [Node.js](https://nodejs.org) 20+.
+Engine: **Godot 4.7.2** (free). The Windows build lives in `tools/godot/`, which Git ignores. To set it up on a new machine, download `Godot_v4.7.2-stable_win64.exe.zip` from https://godotengine.org/download/archive/4.7.2-stable/ and unzip it there.
 
-```
-npm install      # once
-npm run dev      # play at http://localhost:5173
-npm test         # logic tests
-npm run build    # typecheck + production build into dist/
-```
+- **Open in the editor:** run `tools/godot/Godot_v4.7.2-stable_win64.exe`, choose Import, and pick this folder's `project.godot`. Press F5 to play.
+- **Play without the editor:**
+  ```powershell
+  tools/godot/Godot_v4.7.2-stable_win64.exe --path .
+  ```
+- **Run tests:**
+  ```powershell
+  tools/godot/Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tests/run_tests.gd
+  ```
 
-Stack: TypeScript, Phaser 4, Vite, Vitest (see DECISIONS.md D11).
+Controls: WASD to move, mouse to look, Space to jump, Esc to free the mouse.
+
+## Layout
+
+| Folder | What's in it |
+|---|---|
+| `scenes/` | Godot scenes (`.tscn`) |
+| `scripts/` | Game code (GDScript); `scripts/core/` holds pure logic with no scene dependencies |
+| `tests/` | Headless tests (`test_*.gd`) |
+| `docs/` | Design brief, roadmap |

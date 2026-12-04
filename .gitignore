@@ -1,9 +1,16 @@
-node_modules/
-dist/
-out/
-release/
-*.log
-.env
+# Godot
+.godot/
+*.import.tmp
+export/
+build/
+export_presets.cfg.bak
+
+# Local engine download (see README)
+tools/
+
+# OS / editor
 .DS_Store
 Thumbs.db
+*.log
+.env
 .claude/settings.local.json

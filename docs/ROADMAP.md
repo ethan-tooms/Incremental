@@ -6,13 +6,13 @@ There's no fixed deadline (D12): we move on when a bucket is good, not when a da
 | # | Bucket | Output you can review | Status |
 |---|---|---|---|
 | 0 | Design brief + decision log | These docs | ✅ Done |
-| 1 | Project setup | Phaser game window running in the browser; build/test scripts | 🔨 In review |
-| 2 | Core loop prototype (shapes only) | Walk, pick up leaves, dump in bin, earn Soil. *Is it fun?* | — |
+| 1 | Project setup | Godot project, first-person walkable test yard, headless tests | 🔨 In review |
+| 2 | Core loop prototype (shapes only) | First person: click leaves to pick up, press E to dump, leaves rot into Soil, 2–3 test upgrades. *Is it fun?* | — |
 | 3 | Economy foundation | Big-number handling, save/load, offline progress, first upgrades | — |
 | 4 | Skill tree + spend-vs-save tuning | 3-branch tree; balance spreadsheet | — |
 | 5 | Creatures + automation | First hatchable helpers; the active→idle shift | — |
 | 6 | Zones + content to ending | Meadow, woodland, strange biomes, finale | — |
-| 7 | Art + audio pass | Art style decision; Blender-rendered sprites/CC0 assets, SFX, music | — |
+| 7 | Art + audio pass | Art style decision; low-poly Blender models/CC0 3D assets, SFX, music | — |
 | 8 | Steam build | Electron wrapper, achievements, cloud save, store assets | — |
 | 9 | Playtest + polish + launch prep | Playtests, fixes, Coming Soon page, launch | — |
 

@@ -67,7 +67,8 @@ func dump() -> int:
 
 ## Advances rotting. Up to bin_slots() leaves rot at once, each taking rot_time() seconds.
 ## Returns Soil earned during this tick.
-func tick(delta: float) -> float:
+## quiet = true skips the per-leaf leaf_composted signal (used for offline catch-up).
+func tick(delta: float, quiet := false) -> float:
 	if queued == 0:
 		rot_progress = 0.0
 		return 0.0
@@ -77,7 +78,8 @@ func tick(delta: float) -> float:
 		rot_progress -= 1.0
 		queued -= 1
 		earned += LEAF_VALUE
-		leaf_composted.emit(LEAF_VALUE)
+		if not quiet:
+			leaf_composted.emit(LEAF_VALUE)
 	if queued == 0:
 		rot_progress = 0.0
 	if earned > 0:
@@ -87,6 +89,9 @@ func tick(delta: float) -> float:
 
 
 func add_soil(amount: float) -> void:
+	if not is_finite(amount):
+		push_warning("Economy.add_soil ignored non-finite amount %s" % amount)
+		return
 	soil += amount
 	soil_changed.emit(soil)
 
@@ -109,3 +114,43 @@ func buy(id: String) -> bool:
 	if id == "carry":
 		carry_changed.emit(carried, carry_capacity())
 	return true
+
+
+# --- Save data -------------------------------------------------------------------------------
+
+## Plain-data snapshot of everything this Economy owns (no objects, JSON-safe).
+func to_dict() -> Dictionary:
+	return {
+		"soil": soil if is_finite(soil) else 0.0,
+		"carried": carried,
+		"queued": queued,
+		"rot_progress": rot_progress,
+		"levels": levels.duplicate(),
+	}
+
+
+## Restores from to_dict() output. Missing or bad values fall back to safe defaults, so a
+## hand-edited or partly broken save can't put the game in an impossible state.
+## Emits the change signals so the HUD and bin update.
+func from_dict(d: Dictionary) -> void:
+	var lv: Dictionary = d.get("levels", {}) if d.get("levels") is Dictionary else {}
+	for id in Upgrades.ORDER:
+		levels[id] = clampi(_int(lv.get(id, 0)), 0, int(Upgrades.DEFS[id].max_level))
+	soil = maxf(_num(d.get("soil", 0.0)), 0.0)
+	carried = clampi(_int(d.get("carried", 0)), 0, carry_capacity())
+	queued = maxi(_int(d.get("queued", 0)), 0)
+	rot_progress = clampf(_num(d.get("rot_progress", 0.0)), 0.0, 0.999999) if queued > 0 else 0.0
+	soil_changed.emit(soil)
+	carry_changed.emit(carried, carry_capacity())
+	queue_changed.emit(queued)
+
+
+static func _num(v: Variant) -> float:
+	if v is float or v is int:
+		var f := float(v)
+		return f if is_finite(f) else 0.0
+	return 0.0
+
+
+static func _int(v: Variant) -> int:
+	return int(clampf(_num(v), -1e15, 1e15))  # keep int() away from overflow

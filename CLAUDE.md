@@ -15,14 +15,15 @@ Read `DECISIONS.md` (the source of truth), `docs/DESIGN_BRIEF.md` and `docs/ROAD
 - Unit tests (headless): `tools/godot/Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tests/run_tests.gd`
 - Smoke test (real game window, plays the core loop): `... _console.exe --path . -- --smoke` → prints `SMOKE PASS`
 - Screenshot: `... _console.exe --path . -- --screenshot=<abs path>.png`, then view the PNG. Use this to check visuals yourself before every checkpoint.
+- Saves: real save is `%APPDATA%\Compost\save.json`. Any dev flag (`--smoke`, `--screenshot=`, `--fresh`) and the test runner use `save_dev.json` instead; `--fresh`/`--smoke` wipe it first. Bump `SaveGame.VERSION` and add a migration step whenever the save shape changes.
 - After adding or renaming scripts with `class_name`, run `... --headless --path . --import` once.
 - Add tests (`tests/test_*.gd`, extending `res://tests/test_case.gd`) for all pure logic. Extend `--smoke` in `scripts/main.gd` for new gameplay flows.
 
 ## Code layout
-- `scripts/core/`: pure logic, no scene dependencies (Economy, Upgrades tuning, NumberFormat). Keep gameplay math here so it stays testable.
+- `scripts/core/`: pure logic, no scene dependencies (Economy, Upgrades tuning, NumberFormat, SaveGame: save format + offline maths). Keep gameplay math here so it stays testable.
 - `scripts/world/`: yard objects (Leaf, LeafSpawner, Interactable base, CompostBin, UpgradeStand).
 - `scripts/ui/`: HUD and the upgrade menu (built in code).
-- `scripts/game.gd`: autoload `Game` (holds `economy`, `ui_open`).
+- `scripts/game.gd`: autoload `Game` (holds `economy`, `ui_open`; loads on start, autosaves, saves on quit).
 - Input actions in `project.godot`: move_* (WASD and arrow keys), jump, pick_up (left mouse), interact (E), release_mouse (Esc).
 
 ## Skills

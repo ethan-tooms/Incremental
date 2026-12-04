@@ -24,3 +24,9 @@ Status: ✅ Confirmed by Ethan · 🟡 Proposed (needs sign-off) · 🔁 Revised
 | D17 | **Income:** leaves rot in the bin over a few seconds and become Soil; the bin visibly fills and has a queue | Ethan accepted recommendation | ✅ 2026-12-04 |
 | D18 | **Currency name:** Soil (subject to change) | Ethan | ✅ 2026-12-04 (may change) |
 | D19 | **Controls:** WASD and arrow keys both move | Ethan | ✅ 2026-12-04 |
+| D20 | **Save location:** one auto-managed save at `%APPDATA%\Compost\save.json` (+ `.bak` backup); no slots or Save button for now. Dev/test runs use `save_dev.json` | Standard per-user folder, survives updates, ready for Steam Cloud (Bucket 8). Incrementals don't need slots | ✅ 2026-12-04 |
+| D21 | **Save format:** versioned JSON (`version` field, step-by-step migrations kept forever), crash-safe write (temp file → keep `.bak` → rename). Saves every 30 s, after each purchase and on quit | Old saves must keep working after patches; a crash mid-save must never wipe progress | ✅ 2026-12-04 |
+| D22 | **Offline progress:** only leaves already in the bin keep rotting; nothing is gathered while away (creatures can extend this later) | Pillar 1: automation is earned, so offline gathering becomes a creature unlock | ✅ 2026-12-04 |
+| D23 | **Offline cap:** 8 h counted at full rate; clock moved backwards = 0 s. "While you were away" panel shows only after ≥ 60 s away with Soil earned | Covers a night's sleep; blocks negative time; avoids nagging on quick restarts | ✅ 2026-12-04 |
+| D24 | **Numbers:** standard 64-bit floats (to ~1e308), saved at full precision, with INF/NaN guards. Revisit a big-number type only if the Bucket 4 balance sheet passes ~1e300 | Simple, fast, readable; all maths lives in `scripts/core/` so a switch stays contained | ✅ 2026-12-04 |
+| D25 | **Upgrade tuning:** unchanged for now; Ethan may request changes later | Ethan wants a base to play first | ✅ 2026-12-04 |

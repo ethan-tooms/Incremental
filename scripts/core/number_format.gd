@@ -50,3 +50,15 @@ static func _exponent10(n: float) -> int:
 	elif n / pow(10.0, e) < 1.0:
 		e -= 1
 	return e
+
+
+## Formats a length of time: 45 -> "45s", 754 -> "12m 34s", 8040 -> "2h 14m", 190000 -> "2d 4h".
+static func duration(seconds: float) -> String:
+	var s := int(maxf(seconds, 0.0))
+	if s < 60:
+		return "%ds" % s
+	if s < 3600:
+		return "%dm %02ds" % [s / 60, s % 60]
+	if s < 86400:
+		return "%dh %02dm" % [s / 3600, (s % 3600) / 60]
+	return "%dd %dh" % [s / 86400, (s % 86400) / 3600]

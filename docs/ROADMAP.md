@@ -13,7 +13,7 @@ There's no fixed deadline (D12): we move on when a bucket is good, not when a da
 | 5 | Creatures + automation | First hatchable helpers; the active→idle shift | — |
 | 6 | Zones + content to ending | Meadow, woodland, strange biomes, finale | — |
 | 7 | Art + audio pass | Art style decision; low-poly Blender models/CC0 3D assets, SFX, music | — |
-| 8 | Steam build | Electron wrapper, achievements, cloud save, store assets | — |
+| 8 | Steam build | Windows export, GodotSteam (achievements, cloud save), store assets | — |
 | 9 | Playtest + polish + launch prep | Playtests, fixes, Coming Soon page, launch | — |
 
 Buckets 5–6 will probably repeat (more creatures, more zones) for as long as each round adds something new (D4).

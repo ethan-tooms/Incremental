@@ -4,7 +4,18 @@ extends SceneTree
 ## Runs every `test_*` method in tests/test_*.gd; exit code 1 on any failure.
 
 
-func _init() -> void:
+var _started := false
+
+
+# Run on the first frame (not in _init) so autoloads like Game exist first.
+func _process(_delta: float) -> bool:
+	if not _started:
+		_started = true
+		_run()
+	return false
+
+
+func _run() -> void:
 	var total := 0
 	var failed := 0
 	var dir := DirAccess.open("res://tests")

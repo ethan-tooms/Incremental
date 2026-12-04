@@ -20,13 +20,18 @@ Engine: **Godot 4.7.2** (free). The Windows build lives in `tools/godot/`, which
   tools/godot/Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tests/run_tests.gd
   ```
 
-Controls: WASD to move, mouse to look, Space to jump, Esc to free the mouse.
+- **Automated play-through (smoke test):** plays the core loop by itself and prints `SMOKE PASS` or `SMOKE FAIL`:
+  ```powershell
+  tools/godot/Godot_v4.7.2-stable_win64_console.exe --path . -- --smoke
+  ```
+
+Controls: WASD or the arrow keys to move, mouse to look, Space to jump, left-click a leaf to pick it up, E to use the bin or the upgrade stand, Esc to free the mouse.
 
 ## Layout
 
 | Folder | What's in it |
 |---|---|
 | `scenes/` | Godot scenes (`.tscn`) |
-| `scripts/` | Game code (GDScript); `scripts/core/` holds pure logic with no scene dependencies |
+| `scripts/` | Game code (GDScript). `core/` is pure logic (economy, upgrade tuning), `world/` is objects in the yard, `ui/` is screens |
 | `tests/` | Headless tests (`test_*.gd`) |
 | `docs/` | Design brief, roadmap |

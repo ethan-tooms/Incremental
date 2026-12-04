@@ -20,6 +20,7 @@ Status: ✅ Confirmed by Ethan · 🟡 Proposed (needs sign-off) · 🔁 Revised
 | D13 | **Art:** placeholder shapes (boxes, spheres) until the core loop is fun. Then a **stylized low-poly** look: Ethan models in Blender (free) with Claude's help, imported directly as 3D models; CC0 3D packs as fallback. Final style decided in Bucket 7 | $0 art budget; low-poly is the most achievable 3D look for a beginner; don't polish an unproven loop | 🔁 2026-12-04 (was 2D sprites) |
 | D14 | **Price:** $3.99 baseline; revisit before launch since the game may be longer | Genre norm is $2–5; ~45 sales recoups the fee | ✅ 2026-12-04 (revisit at launch) |
 | D15 | **Pickup:** click on individual leaves (crosshair) to start; upgrades to hands and/or tools increase pickup range/amount later | Ethan | ✅ 2026-12-04 |
-| D16 | **Dumping:** press a key at the bin to start (automation possible later) | Ethan | ✅ 2026-12-04 |
+| D16 | **Dumping:** press E at the bin to start (automation possible later). E is the general "use" key (bin, upgrade stand) | Ethan | ✅ 2026-12-04 |
 | D17 | **Income:** leaves rot in the bin over a few seconds and become Soil; the bin visibly fills and has a queue | Ethan accepted recommendation | ✅ 2026-12-04 |
 | D18 | **Currency name:** Soil (subject to change) | Ethan | ✅ 2026-12-04 (may change) |
+| D19 | **Controls:** WASD and arrow keys both move | Ethan | ✅ 2026-12-04 |

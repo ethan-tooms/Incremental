@@ -16,6 +16,15 @@ func _process(_delta: float) -> bool:
 
 
 func _run() -> void:
+	# A script error in an autoload doesn't stop Godot: it just leaves the autoload missing,
+	# and pure-logic tests would still pass. Fail the whole run loudly instead.
+	var broken := _broken_autoloads()
+	if not broken.is_empty():
+		print("  FAIL  autoloads failed to load: %s (look for SCRIPT ERROR above)" % ", ".join(broken))
+		print("\n0 passed, 1 failed")
+		quit(1)
+		return
+
 	var total := 0
 	var failed := 0
 	var dir := DirAccess.open("res://tests")
@@ -39,3 +48,17 @@ func _run() -> void:
 					print("        ", f)
 	print("\n%d passed, %d failed" % [total - failed, failed])
 	quit(1 if failed > 0 else 0)
+
+
+## Names of autoloads listed in project.godot that aren't live, scripted nodes under /root.
+func _broken_autoloads() -> Array[String]:
+	var broken: Array[String] = []
+	for prop in ProjectSettings.get_property_list():
+		var key: String = prop.name
+		if not key.begins_with("autoload/"):
+			continue
+		var name := key.trim_prefix("autoload/")
+		var node := root.get_node_or_null(name)
+		if node == null or node.get_script() == null:
+			broken.append(name)
+	return broken

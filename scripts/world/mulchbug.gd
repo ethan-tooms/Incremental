@@ -87,7 +87,7 @@ func _seek() -> void:
 	var best_d := INF
 	for node in get_tree().get_nodes_in_group("leaves"):
 		var leaf := node as Leaf
-		if not leaf.is_available():
+		if not leaf.is_available() or leaf.kind != "leaf":  # critters stick to leaves
 			continue
 		var d := global_position.distance_squared_to(leaf.global_position)
 		if d < best_d:

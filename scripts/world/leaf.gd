@@ -7,6 +7,7 @@ const GROUND_Y := 0.02
 const COLORS := [Color(0.62, 0.72, 0.25), Color(0.85, 0.62, 0.2), Color(0.72, 0.35, 0.15)]
 
 static var _meshes: Array[BoxMesh] = []
+static var _clip_meshes: Array[BoxMesh] = []
 static var _highlight: StandardMaterial3D
 static var _shape: BoxShape3D
 
@@ -17,6 +18,8 @@ var _sway_phase := 0.0
 var _collected := false
 ## Set when a critter has chosen this leaf; the player can't take it (no double counting).
 var claimed := false
+## "leaf" or "clipping" (Meadow grass; worth more, see Economy.clipping_mult()).
+var kind := "leaf"
 
 
 static func _ensure_shared() -> void:
@@ -29,6 +32,13 @@ static func _ensure_shared() -> void:
 		mat.albedo_color = c
 		m.material = mat
 		_meshes.append(m)
+	for c in [Color(0.35, 0.7, 0.25), Color(0.45, 0.78, 0.3)]:
+		var cm := BoxMesh.new()
+		cm.size = Vector3(0.08, 0.03, 0.42)  # long thin blade bundle
+		var cmat := StandardMaterial3D.new()
+		cmat.albedo_color = c
+		cm.material = cmat
+		_clip_meshes.append(cm)
 	_highlight = StandardMaterial3D.new()
 	_highlight.albedo_color = Color(1, 1, 0.7, 0.35)
 	_highlight.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -51,6 +61,13 @@ func _init() -> void:
 	col.shape = _shape
 	add_child(col)
 	add_to_group("leaves")
+
+
+## Turns this into a grass clipping (call before adding to the tree).
+func make_clipping() -> Leaf:
+	kind = "clipping"
+	_mesh_instance.mesh = _clip_meshes.pick_random()
+	return self
 
 
 func start_falling() -> void:

@@ -13,6 +13,7 @@ extends Node3D
 
 var away_panel: Control
 var critters: Node3D
+var meadow: Node3D
 
 
 func _ready() -> void:
@@ -28,6 +29,10 @@ func _ready() -> void:
 	critters.bin = bin
 	add_child(critters)
 	critters.sync()
+	meadow = preload("res://scripts/world/meadow.gd").new()
+	meadow.name = "Meadow"
+	meadow.player = player
+	add_child(meadow)
 	away_panel = preload("res://scripts/ui/away_panel.gd").new()
 	away_panel.name = "AwayPanel"
 	$HUD.add_child(away_panel)
@@ -227,8 +232,8 @@ func _smoke_test(shot: String) -> void:
 				pass
 	e.from_dict({"soil": e.soil, "queued": 400, "levels": e.levels})  # fill the bin for the screenshot
 	await _wait_frames(40)
-	if e.slot_progress.size() != 4:
-		errors.append("expected 4 leaves rotting side by side, got %d" % e.slot_progress.size())
+	if e.slot_progress.size() != e.bin_slots() or e.bin_slots() != 8:
+		errors.append("expected 8 leaves rotting side by side, got %d" % e.slot_progress.size())
 	if e.levels.egg != 1 or bin._egg == null:
 		errors.append("Mystery Egg missing")
 	if shot != "":
@@ -275,7 +280,71 @@ func _smoke_test(shot: String) -> void:
 	if shot != "":
 		_save_shot(shot.get_basename() + "_stats.png")
 	menu.show_page("tree")
+
+	# 15. The tree pans and zooms: Show all fits every node, the Meadow jump centres on it.
+	menu.fit_all()
+	await _wait_frames(30)
+	if menu.zoom >= 1.0:
+		errors.append("Show all did not zoom out (zoom %s)" % menu.zoom)
+	if shot != "":
+		_save_shot(shot.get_basename() + "_tree_all.png")
+	menu.center_on(menu.branch_center("meadow"), 1.0, false)
+	await _wait_frames(5)
+	if shot != "":
+		_save_shot(shot.get_basename() + "_tree_meadow.png")
 	menu.close()
+
+	# 16. Garden Gate: open, walk through, pick a clipping, send it down the Compost Chute.
+	if not meadow._gate_shape.disabled:
+		errors.append("Garden Gate still blocks the way")
+	if meadow.patches.size() != e.grass_patches() or meadow.chute == null:
+		errors.append("Meadow world out of sync: %d patches (want %d), chute %s" % [meadow.patches.size(), e.grass_patches(), meadow.chute])
+	e.from_dict({"soil": e.soil, "levels": e.levels})  # empty hands and bin
+	player.global_position = Vector3(15, 1, 0)
+	player.rotation = Vector3(0, -PI / 2, 0)  # facing the gate (+x)
+	player.head.rotation = Vector3.ZERO
+	await _wait_physics(3)
+	Input.action_press("move_forward")
+	for i in 240:  # up to 4 s of walking
+		await get_tree().physics_frame
+		if player.global_position.x > 21.0:
+			break
+	Input.action_release("move_forward")
+	if player.global_position.x <= 21.0:
+		errors.append("could not walk through the open gate (x = %.1f)" % player.global_position.x)
+	await _wait_frames(2)
+	if not meadow.entered:
+		errors.append("Meadow did not notice the player walking in")
+	var clip_aim := cam.global_position + -cam.global_basis.z * 1.5 + Vector3.DOWN * 0.1
+	var clip := Leaf.new().make_clipping()
+	meadow.add_child(clip)
+	clip.global_position = clip_aim
+	await _wait_physics(3)
+	player.try_pick_up()
+	if e.carried_clippings < 1:
+		errors.append("did not pick up a clipping (carrying %d, %d clippings)" % [e.carried, e.carried_clippings])
+	if shot != "":
+		player.global_position = Vector3(21, 1, 6)
+		player.look_at(Vector3(32, 1, -2))
+		player.rotation.x = 0
+		player.head.rotation.x = -0.2
+		await _wait_frames(10)
+		_save_shot(shot.get_basename() + "_meadow.png")
+	if meadow.chute != null:
+		player.global_position = meadow.chute.global_position + Vector3(0, 1, 1.4)
+		player.rotation = Vector3.ZERO
+		await _wait_physics(5)
+		var had := e.carried
+		player.try_interact()
+		if e.carried != 0 or e.queued < had or e.queued_clippings < 1.0:
+			errors.append("Compost Chute did not send the load (carried %d, queued %d)" % [e.carried, e.queued])
+	if shot != "":
+		player.global_position = Vector3(10, 1, 3)
+		player.look_at(Vector3(25, 1, -1))
+		player.rotation.x = 0
+		player.head.rotation.x = -0.1
+		await _wait_frames(10)
+		_save_shot(shot.get_basename() + "_gate.png")
 	Game.delete_save()
 
 	print("SMOKE PASS" if errors.is_empty() else "SMOKE FAIL:\n  " + "\n  ".join(errors))

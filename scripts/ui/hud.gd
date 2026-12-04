@@ -7,7 +7,7 @@ var _soil: Label
 var _carry: Label
 var _carry_bar: ProgressBar
 var _bin: Label
-const MAX_SLOT_BARS := 4
+const MAX_SLOT_BARS := 8  # 4 Extra Bin Slot + 4 Roomy Heap
 var _slot_bars: Array[ProgressBar] = []
 var _prompt: Label
 var _toast: Label
@@ -118,6 +118,8 @@ func _refresh() -> void:
 	var e := Game.economy
 	_soil.text = "Soil  %s" % NumberFormat.format(e.soil)
 	_carry.text = "Carrying  %d / %d" % [e.carried, e.carry_capacity()]
+	if e.carried_clippings > 0:
+		_carry.text += "  (%d clipping%s)" % [e.carried_clippings, "" if e.carried_clippings == 1 else "s"]
 	_carry_bar.value = 100.0 * e.carried / e.carry_capacity()
 	_bin.text = "Bin: %d rotting  (%s s each, %d at a time)%s" % [e.queued, String.num(e.rot_time(), 2), e.bin_slots(),
 		"  ×%d TURNED!" % int(Upgrades.STIR_MULTIPLIER) if e.is_stirred() else ""]

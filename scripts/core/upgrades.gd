@@ -9,14 +9,15 @@ class_name Upgrades
 ## grid: position on the tree screen (column, row); row 0 is the top.
 ## fmt: how a value is shown in "now -> next" (see format_value).
 
-const BRANCHES := ["hands", "critters", "heap"]
-const BRANCH_NAMES := {"hands": "Hands", "heap": "Heap", "critters": "Critters"}
+const BRANCHES := ["hands", "critters", "heap", "meadow"]
+const BRANCH_NAMES := {"hands": "Hands", "heap": "Heap", "critters": "Critters", "meadow": "Meadow"}
 
 ## Order matters only for display lists and save files; the tree screen uses `grid`.
 const ORDER := [
 	"carry", "reach", "speed", "shake", "rake", "rake_radius", "barrow",
 	"rot", "bin", "yield", "stir", "worms",
 	"nest", "bugs", "mandibles", "burrow", "egg",
+	"gate", "shears", "patches", "sweet", "deep_pockets", "chute", "roomy",
 ]
 
 const DEFS := {
@@ -125,7 +126,53 @@ const DEFS := {
 		"base_cost": 7000.0, "cost_growth": 1.0, "max_level": 1,
 		"base": 0.0, "per_level": 1.0, "mode": "add", "fmt": "%d",
 	},
+	# --- Meadow (zone 2): opened by the Garden Gate (D32) ------------------------------------
+	"gate": {
+		"name": "Garden Gate", "desc": "Opens the gate to the Meadow: grass clippings and a new part of the tree",
+		"branch": "meadow", "kind": "key", "requires": ["egg"], "grid": Vector2(3.5, 4.3),
+		"base_cost": 20000.0, "cost_growth": 1.0, "max_level": 1,
+		"base": 0.0, "per_level": 1.0, "mode": "add", "fmt": "%d",
+	},
+	"shears": {
+		"name": "Garden Shears", "desc": "Clippings grow back 15% faster", "branch": "meadow",
+		"kind": "small", "requires": ["gate"], "grid": Vector2(2.5, 5.3),
+		"base_cost": 6000.0, "cost_growth": 1.6, "max_level": 8,
+		"base": 1.5, "per_level": 0.85, "mode": "mul", "fmt": "1 clipping / %.2f s per patch",
+	},
+	"patches": {
+		"name": "Wild Patches", "desc": "+1 grass patch in the Meadow", "branch": "meadow",
+		"kind": "small", "requires": ["gate"], "grid": Vector2(4.5, 5.3),
+		"base_cost": 10000.0, "cost_growth": 2.2, "max_level": 3,
+		"base": 3.0, "per_level": 1.0, "mode": "add", "fmt": "%d patches",
+	},
+	"sweet": {
+		"name": "Sweet Clippings", "desc": "Clippings are worth +0.5× a leaf", "branch": "meadow",
+		"kind": "small", "requires": ["shears"], "grid": Vector2(2, 6.3),
+		"base_cost": 8000.0, "cost_growth": 1.6, "max_level": 8,
+		"base": 3.0, "per_level": 0.5, "mode": "add", "fmt": "×%.1f a leaf",
+	},
+	"deep_pockets": {
+		"name": "Deep Pockets", "desc": "+4 carry capacity", "branch": "meadow",
+		"kind": "small", "requires": ["shears"], "grid": Vector2(3, 6.3),
+		"base_cost": 6000.0, "cost_growth": 1.5, "max_level": 8,
+		"base": 0.0, "per_level": 4.0, "mode": "add", "fmt": "+%d carry",
+	},
+	"chute": {
+		"name": "Compost Chute", "desc": "A drop box in the Meadow that sends your load straight to the bin",
+		"branch": "meadow", "kind": "key", "requires": ["patches"], "grid": Vector2(4, 6.3),
+		"base_cost": 30000.0, "cost_growth": 1.0, "max_level": 1,
+		"base": 0.0, "per_level": 1.0, "mode": "add", "fmt": "%d",
+	},
+	"roomy": {
+		"name": "Roomier Heap", "desc": "+1 bin slot (on top of Extra Bin Slot)", "branch": "meadow",
+		"kind": "small", "requires": ["patches"], "grid": Vector2(5, 6.3),
+		"base_cost": 15000.0, "cost_growth": 2.5, "max_level": 4,
+		"base": 0.0, "per_level": 1.0, "mode": "add", "fmt": "+%d slots",
+	},
 }
+
+## Meadow (zone 2) tuning.
+const CLIPPINGS_PER_PATCH := 10  # most clippings waiting around one patch
 
 ## Critter tuning (live behaviour and the offline/simulation model share these).
 const MULCHBUG_SPEED := 1.8  # m/s (you start at 5)

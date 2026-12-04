@@ -61,7 +61,7 @@ func _nearest_leaf() -> Leaf:
 	var best_d := Upgrades.WIGGLER_RADIUS * Upgrades.WIGGLER_RADIUS
 	for node in get_tree().get_nodes_in_group("leaves"):
 		var leaf := node as Leaf
-		if not leaf.is_available():
+		if not leaf.is_available() or leaf.kind != "leaf":  # critters stick to leaves
 			continue
 		var d := global_position.distance_squared_to(Vector3(leaf.global_position.x, global_position.y, leaf.global_position.z))
 		if d <= best_d:

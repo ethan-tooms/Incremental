@@ -6,7 +6,7 @@ extends SceneTree
 
 func _initialize() -> void:
 	var sim := BalanceSim.new()
-	sim.run()
+	sim.run(4.0 * 3600.0, "meadow")
 	_write("res://docs/balance/backyard_purchases.csv", sim.purchases_csv())
 	_write("res://docs/balance/backyard_timeline.csv", sim.timeline_csv())
 	var s := sim.summary()
@@ -15,7 +15,12 @@ func _initialize() -> void:
 	print("Longest wait:     %s (ending at %s)" % [NumberFormat.duration(s.max_gap), NumberFormat.duration(s.max_gap_at)])
 	print("Nodes bought:     ", s.bought)
 	print("Keystones:        ", ", ".join(s.keystones))
-	print("Critter share:    %d%% of all Soil by the Egg" % roundi(s.critter_share * 100.0))
+	print("Critter share:    %d%% of all Soil (whole run)" % roundi(s.critter_share * 100.0))
+	var m := sim.meadow_summary()
+	print("Garden Gate at:   ", NumberFormat.duration(m.gate_at) if is_finite(m.gate_at) else "never")
+	print("Compost Chute at: ", NumberFormat.duration(m.chute_at) if is_finite(m.chute_at) else "never")
+	print("Meadow maxed at:  ", NumberFormat.duration(m.done_at) if is_finite(m.done_at) else "not within 4 h")
+	print("Meadow purchases: %d, longest wait %s" % [m.bought_after_gate, NumberFormat.duration(m.max_gap)])
 	quit()
 
 

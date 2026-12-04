@@ -94,9 +94,12 @@ func try_pick_up() -> bool:
 		pickup_failed.emit("Hands full — dump at the bin [E]")
 		return false
 	var grabbed := _rake_targets(hovered_leaf)
-	var taken := Game.economy.pick_up(grabbed.size())
-	for i in taken:
-		grabbed[i].collect(camera)
+	var space := Game.economy.carry_capacity() - Game.economy.carried
+	var take := grabbed.slice(0, space)
+	var clips := take.filter(func(l: Leaf): return l.kind == "clipping").size()
+	Game.economy.pick_up(take.size(), clips)
+	for leaf in take:
+		leaf.collect(camera)
 	hovered_leaf = null
 	return true
 

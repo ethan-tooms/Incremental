@@ -32,6 +32,9 @@ var stats: Dictionary = {}
 ## Smoothed Soil per second per source, and leaves per second arriving at the bin. Not saved.
 var source_rate: Dictionary = {}
 var arrival_rate := 0.0
+## Of the leaves in your hands / in the bin, how many are grass clippings (worth clipping_mult()).
+var carried_clippings := 0
+var queued_clippings := 0.0
 var _arrived_this_tick := 0
 
 
@@ -82,7 +85,8 @@ func critter_rate(source: String) -> float:
 
 
 func carry_capacity() -> int:
-	return int(Upgrades.value("carry", levels.carry)) * int(Upgrades.value("barrow", levels.barrow))
+	var base := int(Upgrades.value("carry", levels.carry)) + int(Upgrades.value("deep_pockets", levels.deep_pockets))
+	return base * int(Upgrades.value("barrow", levels.barrow))
 
 
 func reach() -> float:
@@ -112,7 +116,27 @@ func rot_time() -> float:
 
 
 func bin_slots() -> int:
-	return int(Upgrades.value("bin", levels.bin))
+	return int(Upgrades.value("bin", levels.bin)) + int(Upgrades.value("roomy", levels.roomy))
+
+
+# --- Meadow ----------------------------------------------------------------------------------
+
+func meadow_open() -> bool:
+	return levels.gate > 0
+
+
+func grass_patches() -> int:
+	return int(Upgrades.value("patches", levels.patches)) if meadow_open() else 0
+
+
+## Seconds for one clipping to grow back at one patch.
+func clipping_regrow() -> float:
+	return Upgrades.value("shears", levels.shears)
+
+
+## A clipping is worth this many leaves.
+func clipping_mult() -> float:
+	return Upgrades.value("sweet", levels.sweet)
 
 
 ## Soil earned per finished leaf.
@@ -144,11 +168,12 @@ func can_pick_up() -> bool:
 	return carried < carry_capacity()
 
 
-## Adds up to n leaves to your hands; returns how many fit.
-func pick_up(n := 1) -> int:
+## Adds up to n leaves (or clippings) to your hands; returns how many fit.
+func pick_up(n := 1, clippings := 0) -> int:
 	var taken := mini(n, carry_capacity() - carried)
 	if taken > 0:
 		carried += taken
+		carried_clippings += mini(clippings, taken)
 		carry_changed.emit(carried, carry_capacity())
 	return taken
 
@@ -158,17 +183,20 @@ func dump() -> int:
 	var n := carried
 	if n == 0:
 		return 0
+	var clips := carried_clippings
 	carried = 0
+	carried_clippings = 0
 	carry_changed.emit(carried, carry_capacity())
-	add_to_bin(n, "you")
+	add_to_bin(n, "you", clips)
 	return n
 
 
 ## Puts n leaves into the bin, remembering who brought them (a source in Upgrades.SOURCES).
-func add_to_bin(n: int, source: String) -> void:
+func add_to_bin(n: int, source: String, clippings := 0) -> void:
 	if n <= 0:
 		return
 	queued += n
+	queued_clippings += mini(clippings, n)
 	queue_share[source] = queue_share.get(source, 0.0) + n
 	stats.leaves_by[source] = stats.leaves_by.get(source, 0) + n
 	_arrived_this_tick += n
@@ -200,11 +228,12 @@ func tick(delta: float, quiet := false) -> float:
 			# finish several leaves in one slot).
 			while slot_progress[i] >= 1.0 and queued > 0:
 				slot_progress[i] -= 1.0
-				_credit_sources(value, earned_by)
+				var item_value := value * _take_clipping_share()
+				_credit_sources(item_value, earned_by)
 				queued -= 1
-				earned += value
+				earned += item_value
 				if not quiet:
-					leaf_composted.emit(value)
+					leaf_composted.emit(item_value)
 		_fill_slots()
 		if earned > 0:
 			add_soil(earned)
@@ -217,6 +246,16 @@ func tick(delta: float, quiet := false) -> float:
 		arrival_rate += (_arrived_this_tick / delta - arrival_rate) * k
 	_arrived_this_tick = 0
 	return earned
+
+
+## The bin is a mix; a finished item is part clipping by the share of clippings in the bin.
+## Returns its value multiplier (1 for a leaf, clipping_mult() for a clipping).
+func _take_clipping_share() -> float:
+	if queued_clippings <= 0.0 or queued <= 0:
+		return 1.0
+	var frac := clampf(queued_clippings / queued, 0.0, 1.0)
+	queued_clippings = maxf(queued_clippings - frac, 0.0)
+	return 1.0 + frac * (clipping_mult() - 1.0)
 
 
 ## A finished leaf is credited to sources by their share of the bin (the heap is mixed).
@@ -317,6 +356,8 @@ func to_dict() -> Dictionary:
 		"slot_progress": slot_progress.duplicate(),
 		"levels": levels.duplicate(),
 		"queue_share": queue_share.duplicate(),
+		"carried_clippings": carried_clippings,
+		"queued_clippings": queued_clippings,
 		"stats": stats.duplicate(true),
 	}
 
@@ -331,6 +372,8 @@ func from_dict(d: Dictionary) -> void:
 	soil = maxf(_num(d.get("soil", 0.0)), 0.0)
 	carried = clampi(_int(d.get("carried", 0)), 0, carry_capacity())
 	queued = maxi(_int(d.get("queued", 0)), 0)
+	carried_clippings = clampi(_int(d.get("carried_clippings", 0)), 0, carried)
+	queued_clippings = clampf(_num(d.get("queued_clippings", 0.0)), 0.0, float(queued))
 	slot_progress.clear()
 	var saved: Variant = d.get("slot_progress", [])
 	if saved is Array:

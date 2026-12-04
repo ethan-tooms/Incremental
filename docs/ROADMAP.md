@@ -11,7 +11,9 @@ There's no fixed deadline (D12): we move on when a bucket is good, not when a da
 | 3 | Economy foundation | Big-number handling, save/load, offline progress, first upgrades | ✅ Done |
 | 4 | Skill tree + spend-vs-save tuning | 3-branch tree; balance spreadsheet | ✅ Done |
 | 4b | Backyard critters + stats screen | Mulchbugs and Wigglers (small helpers), "what earns the most" stats page | ✅ Done |
-| 5 | Creatures + automation | First hatchable helpers; the active→idle shift | — |
+| 5a | Garden Gate + Meadow + pannable tree | Gate after the Egg opens the Meadow (grass clippings, new tree section); tree pans and zooms | ✅ |
+| 5b | Creatures core | Egg hatches Mossback in the Meadow; party, hand-over hauling, levels 1–5, Creatures book page | — |
+| 5c | Eggs & nests | Compost lays eggs; nests built from gathered matter (by biome); species odds by zone; Puffwing + Emberbug; active skills (1/2/3) | — |
 | 6 | Zones + content to ending | Meadow, woodland, strange biomes, finale. Each zone: finale keystone → player-chosen gate purchase → new area + new tree section (D32) | — |
 | 7 | Art + audio pass | Art style decision; low-poly Blender models/CC0 3D assets, SFX, music | — |
 | 8 | Steam build | Windows export, GodotSteam (achievements, cloud save), store assets | — |

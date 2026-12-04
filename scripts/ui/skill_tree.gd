@@ -3,12 +3,18 @@ extends Control
 ## the stand opens it; Tab / E / Esc closes; Q or the page buttons switch pages.
 ## Click a node (or focus it and press Enter) to buy.
 ## Hover or focus a node to see what it does, its price and how long until you can afford it.
+## The tree pans and zooms (D38): drag empty space or WASD to pan, mouse wheel to zoom, Home to
+## fit everything; branch buttons jump to a branch. It grows with every zone.
 
 signal bought(id: String)
 
-const STEP := Vector2(140, 100)
-const NODE_SIZE := Vector2(128, 60)
+const STEP := Vector2(132, 90)
+const NODE_SIZE := Vector2(118, 52)
 const TOP := 34.0  # room for branch titles
+const VIEW_SIZE := Vector2(1108, 372)
+const ZOOM_MIN := 0.45
+const ZOOM_MAX := 1.6
+const PAN_SPEED := 700.0
 
 const COL_OWNED := Color(0.32, 0.5, 0.22)
 const COL_READY := Color(0.62, 0.48, 0.18)
@@ -31,6 +37,11 @@ var _tab_tree: Button
 var _tab_stats: Button
 var _footer: Label
 var page := "tree"
+var _view: Control  # clipping window onto the tree canvas
+var pan := Vector2.ZERO
+var zoom := 1.0
+var _dragging := false
+var _pan_tween: Tween
 
 
 func _ready() -> void:
@@ -71,28 +82,58 @@ func _ready() -> void:
 	header.add_child(_soil)
 	box.add_child(header)
 
-	_canvas = Control.new()
-	var max_grid := Vector2.ZERO
-	for id in Upgrades.ORDER:
-		max_grid = max_grid.max(Upgrades.DEFS[id].grid)
-	_canvas.custom_minimum_size = Vector2(max_grid.x * STEP.x + NODE_SIZE.x, TOP + max_grid.y * STEP.y + NODE_SIZE.y)
-	_canvas.draw.connect(_draw_lines)
 	_tree_page = VBoxContainer.new()
-	_tree_page.add_theme_constant_override("separation", 10)
+	_tree_page.add_theme_constant_override("separation", 8)
 	box.add_child(_tree_page)
-	_tree_page.add_child(_canvas)
+
+	var jumps := HBoxContainer.new()
+	jumps.add_theme_constant_override("separation", 6)
+	var jl := _label("Jump to:", 14)
+	jl.modulate = Color(1, 1, 1, 0.55)
+	jumps.add_child(jl)
+	for branch in Upgrades.BRANCHES:
+		var jb := Button.new()
+		jb.text = Upgrades.BRANCH_NAMES[branch]
+		jb.add_theme_font_size_override("font_size", 14)
+		jb.focus_mode = Control.FOCUS_NONE  # keep keyboard focus on the tree
+		jb.pressed.connect(func(): center_on(branch_center(branch), 1.0))
+		jumps.add_child(jb)
+	var fit := Button.new()
+	fit.text = "Show all (Home)"
+	fit.add_theme_font_size_override("font_size", 14)
+	fit.focus_mode = Control.FOCUS_NONE
+	fit.pressed.connect(fit_all)
+	jumps.add_child(fit)
+	_tree_page.add_child(jumps)
+
+	_view = Control.new()
+	_view.custom_minimum_size = VIEW_SIZE
+	_view.clip_contents = true
+	_view.mouse_filter = Control.MOUSE_FILTER_STOP
+	_view.gui_input.connect(_on_view_input)
+	var view_bg := ColorRect.new()
+	view_bg.color = Color(0, 0, 0, 0.18)
+	view_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	view_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_view.add_child(view_bg)
+	_tree_page.add_child(_view)
+	_canvas = Control.new()
+	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_canvas.draw.connect(_draw_lines)
+	_view.add_child(_canvas)
 
 	for branch in Upgrades.BRANCHES:
-		var xs: Array[float] = []
+		var c := branch_center(branch)
+		var top_row := INF
 		for id in Upgrades.ORDER:
 			if Upgrades.DEFS[id].branch == branch:
-				xs.append(Upgrades.DEFS[id].grid.x)
-		var center: float = (xs.min() + xs.max()) / 2.0 * STEP.x + NODE_SIZE.x / 2.0
+				top_row = minf(top_row, Upgrades.DEFS[id].grid.y)
 		var bl := _label(Upgrades.BRANCH_NAMES[branch].to_upper(), 16)
 		bl.modulate = Color(1, 1, 1, 0.55)
 		bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		bl.position = Vector2(center - 100, 0)
+		bl.position = Vector2(c.x - 100, TOP + top_row * STEP.y - 28)
 		bl.size = Vector2(200, 24)
+		bl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_canvas.add_child(bl)
 
 	for id in Upgrades.ORDER:
@@ -100,10 +141,12 @@ func _ready() -> void:
 		b.position = Vector2(0, TOP) + Upgrades.DEFS[id].grid * STEP
 		b.size = NODE_SIZE
 		b.pivot_offset = NODE_SIZE / 2.0
-		b.add_theme_font_size_override("font_size", 14)
+		b.add_theme_font_size_override("font_size", 13)
+		b.mouse_filter = Control.MOUSE_FILTER_PASS  # wheel/drag still reach the view
 		b.clip_text = true
 		b.pressed.connect(_try_buy.bind(id))
 		b.focus_entered.connect(_select.bind(id))
+		b.focus_entered.connect(_keep_visible.bind(b))
 		b.mouse_entered.connect(func(): b.grab_focus())
 		_canvas.add_child(b)
 		_buttons[id] = b
@@ -129,12 +172,13 @@ func _ready() -> void:
 	_stats_page = preload("res://scripts/ui/stats_page.gd").new()
 	_stats_page.visible = false
 	box.add_child(_stats_page)
-	_stats_page.custom_minimum_size.y = _canvas.custom_minimum_size.y + info.custom_minimum_size.y + 10
+	_stats_page.custom_minimum_size.y = VIEW_SIZE.y + 30 + info.custom_minimum_size.y + 16
 
 	_footer = _label("", 14)
 	_footer.modulate = Color(1, 1, 1, 0.5)
 	box.add_child(_footer)
 	show_page("tree")
+	center_on(Vector2(VIEW_SIZE.x / 2.0, VIEW_SIZE.y / 2.0), 1.0, false)  # start on the Backyard
 
 	Game.economy.soil_changed.connect(func(_t): _refresh())
 	Game.economy.upgrade_bought.connect(func(_id, _lv): _refresh())
@@ -157,7 +201,7 @@ func show_page(p: String) -> void:
 	_tab_tree.button_pressed = p == "tree"
 	_tab_stats.button_pressed = p == "stats"
 	if p == "tree":
-		_footer.text = "Click or Enter: buy  ·  Q: Stats  ·  Tab / E / Esc: close  ·  ★ = keystone (bought once, changes how you play)"
+		_footer.text = "Click / Enter: buy  ·  Drag or WASD: pan  ·  Wheel: zoom  ·  Home: show all  ·  Q: Stats  ·  Tab / E / Esc: close  ·  ★ keystone"
 	else:
 		_footer.text = "Q: Skill Tree  ·  Tab / E / Esc: close"
 	_refresh()
@@ -190,15 +234,108 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_Q:
 		show_page("stats" if page == "tree" else "tree")
 		get_viewport().set_input_as_handled()
+	elif event is InputEventKey and event.pressed and event.physical_keycode == KEY_HOME and page == "tree":
+		fit_all()
+		get_viewport().set_input_as_handled()
 
 
 func _process(delta: float) -> void:
 	if not visible:
 		return
+	if page == "tree":  # WASD pans (arrow keys stay for moving focus between nodes)
+		var dir := Vector2.ZERO
+		if Input.is_physical_key_pressed(KEY_A): dir.x += 1
+		if Input.is_physical_key_pressed(KEY_D): dir.x -= 1
+		if Input.is_physical_key_pressed(KEY_W): dir.y += 1
+		if Input.is_physical_key_pressed(KEY_S): dir.y -= 1
+		if dir != Vector2.ZERO:
+			_set_view(pan + dir * PAN_SPEED * delta, zoom)
 	_info_timer += delta
 	if _info_timer >= 0.5:  # keep "time to afford" ticking
 		_info_timer = 0.0
 		_refresh()
+
+
+# --- Pan and zoom ---------------------------------------------------------------------------
+
+## Where a branch's nodes sit (canvas coordinates, unzoomed).
+func branch_center(branch: String) -> Vector2:
+	var lo := Vector2(INF, INF)
+	var hi := -lo
+	for id in Upgrades.ORDER:
+		if Upgrades.DEFS[id].branch == branch:
+			var p := _node_pos(id) + NODE_SIZE / 2.0
+			lo = lo.min(p)
+			hi = hi.max(p)
+	return (lo + hi) / 2.0
+
+
+func _node_pos(id: String) -> Vector2:
+	return Vector2(0, TOP) + Upgrades.DEFS[id].grid * STEP
+
+
+## Bounds of the whole tree (canvas coordinates).
+func tree_bounds() -> Rect2:
+	var r := Rect2(_node_pos(Upgrades.ORDER[0]), NODE_SIZE)
+	for id in Upgrades.ORDER:
+		r = r.merge(Rect2(_node_pos(id), NODE_SIZE))
+	return r.grow_individual(0, 30, 0, 0)  # room for branch titles
+
+
+## Zooms out (or in) so every node fits in the view.
+func fit_all() -> void:
+	var b := tree_bounds().grow(16)
+	var z := clampf(minf(VIEW_SIZE.x / b.size.x, VIEW_SIZE.y / b.size.y), ZOOM_MIN, ZOOM_MAX)
+	center_on(b.get_center(), z)
+
+
+## Moves the view so `point` (canvas coordinates) is in the middle.
+func center_on(point: Vector2, z: float, animate := true) -> void:
+	var target := VIEW_SIZE / 2.0 - point * z
+	if _pan_tween:
+		_pan_tween.kill()
+	if not animate or not is_inside_tree():
+		_set_view(target, z)
+		return
+	_pan_tween = create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_pan_tween.tween_method(func(v: Vector2): _set_view(v, zoom), pan, target, 0.3)
+	_pan_tween.tween_method(func(v: float): _set_view(pan, v), zoom, z, 0.3)
+
+
+func _set_view(p: Vector2, z: float) -> void:
+	zoom = clampf(z, ZOOM_MIN, ZOOM_MAX)
+	# Keep at least part of the tree on screen.
+	var b := tree_bounds()
+	var lo := VIEW_SIZE * 0.5 - b.end * zoom
+	var hi := VIEW_SIZE * 0.5 - b.position * zoom
+	pan = p.clamp(lo, hi)
+	_canvas.position = pan
+	_canvas.scale = Vector2(zoom, zoom)
+
+
+func _on_view_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
+			_dragging = mb.pressed
+		elif mb.pressed and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			var factor := 1.12 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.12
+			var new_zoom := clampf(zoom * factor, ZOOM_MIN, ZOOM_MAX)
+			var anchor := (mb.position - pan) / zoom  # keep the point under the cursor still
+			_set_view(mb.position - anchor * new_zoom, new_zoom)
+		_view.accept_event()
+	elif event is InputEventMouseMotion and _dragging:
+		if _pan_tween:
+			_pan_tween.kill()
+		_set_view(pan + (event as InputEventMouseMotion).relative, zoom)
+		_view.accept_event()
+
+
+## When keyboard/gamepad focus moves to a node off-screen, glide it into view.
+func _keep_visible(b: Button) -> void:
+	var r := Rect2(pan + b.position * zoom, NODE_SIZE * zoom)
+	if not Rect2(Vector2.ZERO, VIEW_SIZE).grow(-12).encloses(r):
+		center_on(b.position + NODE_SIZE / 2.0, zoom)
 
 
 func _tab_button(text: String, p: String) -> Button:

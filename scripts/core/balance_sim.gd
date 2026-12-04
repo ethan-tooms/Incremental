@@ -11,6 +11,9 @@ extends RefCounted
 ##   heap if Turn the Heap is ready.
 ## - Spending: buys any affordable keystone at once; otherwise buys the cheapest affordable node,
 ##   unless a keystone is within SAVE_FOR_KEYSTONE seconds of saving, then waits for it.
+## - After the Garden Gate: each trip, the player picks the Meadow if enough clippings have
+##   grown back (they're worth more), otherwise the Backyard. Meadow trips to the bin are long
+##   (MEADOW_TRIP) until the Compost Chute (CHUTE_TRIP).
 ## These player constants are guesses; tune them against Ethan's real play.
 
 const AIM_TIME := 0.8  # seconds to aim and click one leaf
@@ -18,6 +21,10 @@ const TRIP_DISTANCE := 18.0  # metres, yard -> bin -> yard on average
 const DUMP_TIME := 1.0
 const YARD_AREA := 800.0  # m², the leaf ring (radius 3–16 m)
 const SAVE_FOR_KEYSTONE := 90.0
+const MEADOW_TRIP := 60.0  # metres, Meadow -> bin -> Meadow
+const CHUTE_TRIP := 8.0  # metres to the Compost Chute and back
+const CLIP_HOP := 1.5  # metres between clippings around a patch
+const MEADOW_NODES := ["gate", "shears", "patches", "sweet", "deep_pockets", "chute", "roomy"]
 const DT := 0.25
 
 var e := Economy.new()
@@ -27,15 +34,18 @@ var purchases: Array[Dictionary] = []  # {t, id, level, cost, rate}
 var timeline: Array[Dictionary] = []  # one row per minute
 var _gather_left := 0.0  # seconds of the current action left
 var _walking := false
+var clip_ground := 0.0  # clippings waiting around the grass patches
+var _zone := "backyard"  # where the current trip gathers
 var _critter_owed := {"mulchbug": 0.0, "wiggler": 0.0}
 var _earned_window: Array[float] = []
 var _earned_sum := 0.0
 
 
-## Runs until the Mystery Egg is bought or max_seconds pass. Returns seconds taken.
-func run(max_seconds := 4.0 * 3600.0) -> float:
+## Runs until `stop_at` is reached ("egg": the Mystery Egg is bought; "meadow": every Meadow
+## node is maxed) or max_seconds pass. Returns seconds taken.
+func run(max_seconds := 4.0 * 3600.0, stop_at := "egg") -> float:
 	var next_minute := 60.0
-	while t < max_seconds and e.levels.egg == 0:
+	while t < max_seconds and not _reached(stop_at):
 		_step()
 		t += DT
 		if t >= next_minute:
@@ -47,9 +57,25 @@ func run(max_seconds := 4.0 * 3600.0) -> float:
 	return t
 
 
+func _reached(stop_at: String) -> bool:
+	if stop_at == "meadow":
+		return meadow_done()
+	return e.levels.egg > 0
+
+
+func meadow_done() -> bool:
+	for id in MEADOW_NODES:
+		if not Upgrades.is_maxed(id, e.levels[id]):
+			return false
+	return true
+
+
 func _step() -> void:
-	# Leaves keep falling.
+	# Leaves keep falling; clippings grow back around the patches.
 	ground = minf(ground + DT / e.spawn_interval(), e.max_leaves())
+	if e.meadow_open():
+		clip_ground = minf(clip_ground + DT * e.grass_patches() / e.clipping_regrow(),
+			e.grass_patches() * Upgrades.CLIPPINGS_PER_PATCH)
 	# Critters bring leaves at their modelled rate, from the same pool of fallen leaves.
 	for s in _critter_owed:
 		_critter_owed[s] += e.critter_rate(s) * DT
@@ -64,22 +90,58 @@ func _step() -> void:
 		if _walking:
 			_walking = false
 			e.dump()
-			e.stir()
+			if _zone == "backyard" or e.levels.chute == 0:
+				e.stir()  # only when the trip passed the bin itself
 			_gather_left = 0.0
-		elif not e.can_pick_up():
-			_walking = true
-			_gather_left = TRIP_DISTANCE / e.walk_speed() + DUMP_TIME
-		elif ground >= 1.0:
-			var per_click := minf(leaves_per_click(), ground)
-			var got := e.pick_up(int(per_click))
-			ground -= got
-			_gather_left = seconds_per_click()
+			_choose_zone()  # hands are empty: pick where the next trip gathers
+		if _gather_left <= 0.0 and not _walking:
+			if not e.can_pick_up():
+				_start_trip()
+			elif _zone == "meadow":
+				if clip_ground >= 1.0:
+					var n := int(minf(clips_per_click(), clip_ground))
+					var got := e.pick_up(n, n)
+					clip_ground -= got
+					_gather_left = AIM_TIME + CLIP_HOP / e.walk_speed()
+				elif e.carried > 0:
+					_start_trip()
+				else:
+					_zone = "backyard"
+			elif ground >= 1.0:
+				var per_click := minf(leaves_per_click(), ground)
+				var got := e.pick_up(int(per_click))
+				ground -= got
+				_gather_left = seconds_per_click()
 	var earned := e.tick(DT)
 	_earned_window.append(earned)
 	_earned_sum += earned
 	if _earned_window.size() > int(30.0 / DT):
 		_earned_sum -= _earned_window.pop_front()
 	_spend()
+
+
+func _start_trip() -> void:
+	_walking = true
+	var dist := TRIP_DISTANCE
+	if _zone == "meadow":
+		dist = CHUTE_TRIP if e.levels.chute > 0 else MEADOW_TRIP
+	_gather_left = dist / e.walk_speed() + DUMP_TIME
+
+
+## A Meadow trip is worth it when enough clippings have grown to fill most of your hands.
+func _choose_zone() -> void:
+	var enough := minf(e.carry_capacity() * 0.6, e.grass_patches() * Upgrades.CLIPPINGS_PER_PATCH * 0.6)
+	_zone = "meadow" if e.meadow_open() and clip_ground >= maxf(enough, 1.0) else "backyard"
+
+
+## Clippings grabbed per click: they cluster around patches, so the Rake grabs several.
+func clips_per_click() -> float:
+	var r := e.rake_radius()
+	if r <= 0.0 or e.grass_patches() == 0:
+		return 1.0
+	var per_patch := clip_ground / e.grass_patches()
+	var density := per_patch / (PI * 2.2 * 2.2)  # GrassPatch.RADIUS
+	return 1.0 + density * PI * r * r
 
 
 func _spend() -> void:
@@ -151,6 +213,27 @@ func timeline_csv() -> String:
 	return "\n".join(lines) + "\n"
 
 
+## When `id` was first bought (INF if never).
+func bought_at(id: String) -> float:
+	for p in purchases:
+		if p.id == id:
+			return p.t
+	return INF
+
+
+## Meadow pacing: gate, chute, when every Meadow node is maxed, longest wait after the gate.
+func meadow_summary() -> Dictionary:
+	var gate := bought_at("gate")
+	var max_gap := 0.0
+	var prev := gate
+	for p in purchases:
+		if p.t > gate:
+			max_gap = maxf(max_gap, p.t - prev)
+			prev = p.t
+	return {"gate_at": gate, "chute_at": bought_at("chute"), "done_at": t if meadow_done() else INF,
+		"max_gap": max_gap, "bought_after_gate": purchases.filter(func(p): return p.t > gate).size()}
+
+
 ## Share of all Soil earned so far that came from critter-brought leaves (0..1).
 func critter_share() -> float:
 	var life := e.lifetime_soil()
@@ -173,6 +256,6 @@ func summary() -> Dictionary:
 		prev = p.t
 		if Upgrades.is_keystone(p.id):
 			keys.append("%s @ %s" % [Upgrades.DEFS[p.id].name, NumberFormat.duration(p.t)])
-	return {"egg_at": t if e.levels.egg > 0 else INF, "first_buy": first, "max_gap": max_gap,
+	return {"egg_at": bought_at("egg"), "first_buy": first, "max_gap": max_gap,
 		"max_gap_at": max_gap_at, "keystones": keys, "bought": purchases.size(),
 		"critter_share": critter_share()}

@@ -7,7 +7,7 @@ There's no fixed deadline (D12): we move on when a bucket is good, not when a da
 |---|---|---|---|
 | 0 | Design brief + decision log | These docs | ✅ Done |
 | 1 | Project setup | Godot project, first-person walkable test yard, headless tests | ✅ Done |
-| 2 | Core loop prototype (shapes only) | First person: click leaves to pick up, press E to dump, leaves rot into Soil, 4 test upgrades. *Is it fun?* | 🔨 In review |
+| 2 | Core loop prototype (shapes only) | First person: click leaves to pick up, press E to dump, leaves rot into Soil, 4 test upgrades. *Is it fun?* | ✅ Done (Ethan: "feels good") |
 | 3 | Economy foundation | Big-number handling, save/load, offline progress, first upgrades | — |
 | 4 | Skill tree + spend-vs-save tuning | 3-branch tree; balance spreadsheet | — |
 | 5 | Creatures + automation | First hatchable helpers; the active→idle shift | — |

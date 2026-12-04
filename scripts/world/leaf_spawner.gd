@@ -2,8 +2,6 @@ extends Node3D
 ## Keeps the yard stocked: scatters leaves at start, then drops new ones from the sky.
 
 @export var initial_count := 35
-@export var max_leaves := 70
-@export var spawn_interval := 0.45
 @export var yard_radius := 16.0
 @export var min_radius := 3.0
 @export var spawn_height := 9.0
@@ -18,9 +16,10 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_timer += delta
-	while _timer >= spawn_interval:
-		_timer -= spawn_interval
-		if get_child_count() < max_leaves:
+	var interval := Game.economy.spawn_interval()  # Shake the Trees makes this shorter
+	while _timer >= interval:
+		_timer -= interval
+		if get_child_count() < Game.economy.max_leaves():
 			_spawn(true)
 
 

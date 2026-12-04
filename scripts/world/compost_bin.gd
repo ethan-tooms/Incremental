@@ -1,6 +1,6 @@
 extends Interactable
-## The compost bin: press E nearby to dump carried leaves. The heap grows with the queue,
-## and "+1" pops up as each leaf finishes rotting.
+## The compost bin: press E nearby to dump carried leaves (or, with Turn the Heap, stir it).
+## The heap grows with the queue, and "+N" pops up as leaves finish rotting.
 
 @onready var heap: MeshInstance3D = $Heap
 
@@ -11,23 +11,46 @@ func _ready() -> void:
 	super()
 	Game.economy.queue_changed.connect(_on_queue_changed)
 	Game.economy.leaf_composted.connect(_on_leaf_composted)
+	Game.economy.upgrade_bought.connect(_on_upgrade_bought)
 	_on_queue_changed(Game.economy.queued)
+	if Game.economy.levels.egg > 0:
+		_show_egg(false)
 
 
 func get_prompt() -> String:
 	var e := Game.economy
 	if e.carried > 0:
 		return "[E]  Dump %d leaves" % e.carried
+	if e.is_stirred():
+		return "Turning the heap!  %ds" % ceili(e.stir_time_left)
+	if e.levels.stir > 0 and e.queued > 0:
+		if e.can_stir():
+			return "[E]  Turn the heap (rots %d× faster)" % int(Upgrades.STIR_MULTIPLIER)
+		return "Rotting: %d leaves  ·  turn again in %ds" % [e.queued, ceili(e.stir_cooldown_left)]
 	if e.queued > 0:
 		return "Rotting: %d leaves" % e.queued
 	return "Compost bin — bring leaves"
 
 
 func interact() -> void:
-	if Game.economy.dump() > 0:
-		var tw := create_tween()
-		tw.tween_property(self, "scale", Vector3(1.08, 0.92, 1.08), 0.07)
-		tw.tween_property(self, "scale", Vector3.ONE, 0.12)
+	var e := Game.economy
+	if e.dump() > 0:
+		_squash(0.08)
+	elif e.queued > 0 and e.stir():
+		_squash(0.15)
+		_spin_heap()
+
+
+func _squash(amount: float) -> void:
+	var tw := create_tween()
+	tw.tween_property(self, "scale", Vector3(1 + amount, 1 - amount, 1 + amount), 0.07)
+	tw.tween_property(self, "scale", Vector3.ONE, 0.12)
+
+
+## Visual for Turn the Heap: the heap churns while the stir lasts.
+func _spin_heap() -> void:
+	var tw := heap.create_tween()
+	tw.tween_property(heap, "rotation:y", TAU * 3.0, Upgrades.STIR_DURATION).as_relative()
 
 
 func _on_queue_changed(queued: int) -> void:
@@ -38,7 +61,26 @@ func _on_queue_changed(queued: int) -> void:
 	_heap_tween.tween_property(heap, "scale", Vector3(s, s, s), 0.25).set_trans(Tween.TRANS_BACK)
 
 
+## Soil from leaves that finished since the last pop-up. Leaves finishing close together
+## (several slots, fast rot) share one "+N" label instead of piling up (D33).
+var _pending_soil := 0.0
+var _pop_cooldown := 0.0
+const POP_INTERVAL := 0.12  # at most ~8 pop-ups a second
+
+
 func _on_leaf_composted(value: float) -> void:
+	_pending_soil += value
+
+
+func _process(delta: float) -> void:
+	_pop_cooldown -= delta
+	if _pending_soil > 0.0 and _pop_cooldown <= 0.0:
+		_pop_label(_pending_soil)
+		_pending_soil = 0.0
+		_pop_cooldown = POP_INTERVAL
+
+
+func _pop_label(value: float) -> void:
 	var label := Label3D.new()
 	label.text = "+" + NumberFormat.format(value)
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -52,3 +94,36 @@ func _on_leaf_composted(value: float) -> void:
 	tw.tween_property(label, "position:y", 2.2, 0.9).set_ease(Tween.EASE_OUT)
 	tw.tween_property(label, "modulate:a", 0.0, 0.9).set_delay(0.3)
 	tw.chain().tween_callback(label.queue_free)
+
+
+var _egg: MeshInstance3D
+
+
+func _on_upgrade_bought(id: String, _level: int) -> void:
+	if id == "egg":
+		_show_egg(true)
+
+
+## Mystery Egg keystone: an egg sits beside the bin (it hatches in Bucket 5).
+func _show_egg(animate: bool) -> void:
+	if _egg:
+		return
+	_egg = MeshInstance3D.new()
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.3
+	mesh.height = 0.8
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.93, 0.88, 0.72)
+	mat.emission_enabled = true
+	mat.emission = Color(0.55, 0.85, 0.45)
+	mat.emission_energy_multiplier = 0.25
+	mesh.material = mat
+	_egg.mesh = mesh
+	_egg.position = Vector3(1.3, 0.4, 0.4)
+	add_child(_egg)
+	if animate:
+		_egg.scale = Vector3.ZERO
+		_egg.create_tween().tween_property(_egg, "scale", Vector3.ONE, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var wobble := _egg.create_tween().set_loops()
+	wobble.tween_property(_egg, "rotation:z", 0.12, 0.8).set_trans(Tween.TRANS_SINE)
+	wobble.tween_property(_egg, "rotation:z", -0.12, 0.8).set_trans(Tween.TRANS_SINE)

@@ -6,7 +6,7 @@
 [ext_resource type="Script" path="res://scripts/world/upgrade_stand.gd" id="4_stand"]
 [ext_resource type="Script" path="res://scripts/world/leaf_spawner.gd" id="5_spawner"]
 [ext_resource type="Script" path="res://scripts/ui/hud.gd" id="6_hud"]
-[ext_resource type="Script" path="res://scripts/ui/upgrade_menu.gd" id="7_menu"]
+[ext_resource type="Script" path="res://scripts/ui/skill_tree.gd" id="7_menu"]
 
 [sub_resource type="ProceduralSkyMaterial" id="Sky_mat"]
 sky_top_color = Color(0.38, 0.55, 0.78, 1)
@@ -134,5 +134,5 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2)
 [node name="Hud" type="Control" parent="HUD"]
 script = ExtResource("6_hud")
 
-[node name="UpgradeMenu" type="Control" parent="HUD"]
+[node name="SkillTree" type="Control" parent="HUD"]
 script = ExtResource("7_menu")

@@ -3,14 +3,14 @@ class_name SaveGame
 ## Pure logic (no scene dependencies) so it can be tested headless.
 ##
 ## File layout (JSON):
-##   { "version": 1, "saved_at": <unix seconds>, "economy": {...Economy.to_dict()},
+##   { "version": 2, "saved_at": <unix seconds>, "economy": {...Economy.to_dict()},
 ##     "player": { "pos": [x, y, z], "yaw": r, "pitch": r } }
 ##
 ## Writes go to <path>.tmp first, the previous save is kept as <path>.bak, then the temp file
 ## is renamed into place. A crash mid-save leaves either the old save or the backup intact.
 
 ## Bump this whenever the shape of the save changes, and add a step to _migrate_step().
-const VERSION := 1
+const VERSION := 2
 ## Offline progress counts at most this many seconds away (D-decision: 8 hours).
 const MAX_OFFLINE_SECONDS := 8.0 * 3600.0
 
@@ -105,9 +105,16 @@ static func parse(text: String) -> Dictionary:
 
 
 ## Converts a save from version v to v + 1. Keep every step forever: deleting one strands
-## every save of that version. (None needed yet: v1 is the first format.)
+## every save of that version.
 static func _migrate_step(v: int, data: Dictionary) -> Dictionary:
 	match v:
+		1:
+			# v1 -> v2 (Bucket 4): the bin had one shared progress value; now each slot rots its
+			# own leaf. The old progress becomes the first slot's progress.
+			if data.get("economy") is Dictionary:
+				var econ: Dictionary = data.economy
+				econ["slot_progress"] = [econ.get("rot_progress", 0.0)]
+				econ.erase("rot_progress")
 		_:
 			push_error("No save migration from v%d" % v)
 	return data

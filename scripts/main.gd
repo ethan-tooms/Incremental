@@ -6,7 +6,7 @@ extends Node3D
 
 @onready var player: CharacterBody3D = $Player
 @onready var hud: Control = $HUD/Hud
-@onready var menu: Control = $HUD/UpgradeMenu
+@onready var menu: Control = $HUD/SkillTree
 @onready var stand: Interactable = $UpgradeStand
 @onready var bin: Interactable = $Bin
 @onready var leaves: Node3D = $Leaves
@@ -19,12 +19,23 @@ func _ready() -> void:
 	stand.opened.connect(menu.open)
 	player.pickup_failed.connect(hud.toast)
 	Game.save_problem.connect(hud.toast)
+	menu.bought.connect(_on_node_bought)
 	Game.player = player
 	_apply_player_state(Game.loaded_player_state)
 	away_panel = preload("res://scripts/ui/away_panel.gd").new()
 	away_panel.name = "AwayPanel"
 	$HUD.add_child(away_panel)
 	_handle_dev_args()
+
+
+## Keystones get a toast explaining what changed.
+func _on_node_bought(id: String) -> void:
+	match id:
+		"rake": hud.toast("★ Rake! Click a leaf to grab every leaf near it.")
+		"barrow": hud.toast("★ Wheelbarrow! You can carry twice as much.")
+		"stir": hud.toast("★ Turn the Heap! Press E at the bin with empty hands.")
+		"worms": hud.toast("★ Worm Bin! Every leaf now makes double Soil.")
+		"egg": hud.toast("★ A strange egg appeared by the bin… it will hatch soon.")
 
 
 ## Puts the player back where the save says, ignoring anything outside the yard.
@@ -106,7 +117,7 @@ func _smoke_test(shot: String) -> void:
 	# 6. Save, wipe everything, load: every value comes back.
 	e.pick_up(3)
 	e.queued = 4
-	e.rot_progress = 0.25
+	e.slot_progress.assign([0.25])
 	var before := e.to_dict()
 	var pos_before := player.global_position
 	if Game.save_game() != OK:
@@ -150,6 +161,77 @@ func _smoke_test(shot: String) -> void:
 	await _wait_frames(3)
 	if away_panel.visible:
 		errors.append("away panel showed for a 20 s absence")
+
+	# 9. Tab opens the skill tree; buying follows the unlock rule.
+	e.from_dict({"soil": 1e6})
+	var tab := InputEventAction.new()
+	tab.action = "open_tree"
+	tab.pressed = true
+	Input.parse_input_event(tab)
+	await _wait_frames(3)
+	if not menu.visible:
+		errors.append("Tab did not open the skill tree")
+	menu._try_buy("rake")
+	if e.levels.rake != 0:
+		errors.append("bought Rake while locked")
+	for id in ["carry", "reach", "rake", "rot", "bin", "stir"]:
+		menu._try_buy(id)
+	if e.levels.rake != 1 or e.levels.stir != 1:
+		errors.append("tree path purchase failed: %s" % e.levels)
+	await _wait_frames(10)
+	if shot != "":
+		_save_shot(shot.get_basename() + "_tree.png")
+	var tab_up := InputEventAction.new()
+	tab_up.action = "open_tree"
+	tab_up.pressed = false
+	Input.parse_input_event(tab_up)
+	Input.parse_input_event(tab)
+	await _wait_frames(3)
+	if menu.visible:
+		errors.append("Tab did not close the skill tree")
+
+	# 10. The Rake grabs a whole cluster with one click.
+	player.global_position = Vector3(0, 1, 6)
+	player.rotation = Vector3.ZERO
+	player.head.rotation = Vector3.ZERO
+	await _wait_physics(3)
+	var aim := cam.global_position + -cam.global_basis.z * 1.5 + Vector3.DOWN * 0.1
+	var cluster: Array[Leaf] = [leaves.spawn_at(aim)]
+	for off in [Vector3(0.6, 0, 0), Vector3(-0.6, 0, 0.3), Vector3(0, 0, 0.8)]:
+		cluster.append(leaves.spawn_at(aim + off))
+	await _wait_physics(3)
+	var held := e.carried
+	player.try_pick_up()
+	if e.carried - held < 4:
+		errors.append("rake grabbed %d leaves, expected at least 4" % (e.carried - held))
+
+	# 11. Turn the Heap at the bin with empty hands.
+	player.global_position = bin.global_position + Vector3(0, -0.6, 1.6)
+	await _wait_physics(3)
+	player.try_interact()  # dump
+	player.try_interact()  # stir
+	if not e.is_stirred():
+		errors.append("heap not stirred")
+
+	# 12. Buying everything ends with the Mystery Egg by the bin.
+	e.add_soil(1e12)
+	for pass_i in Upgrades.ORDER.size():
+		for id in Upgrades.ORDER:
+			while e.buy(id):
+				pass
+	e.from_dict({"soil": e.soil, "queued": 400, "levels": e.levels})  # fill the bin for the screenshot
+	await _wait_frames(40)
+	if e.slot_progress.size() != 4:
+		errors.append("expected 4 leaves rotting side by side, got %d" % e.slot_progress.size())
+	if e.levels.egg != 1 or bin._egg == null:
+		errors.append("Mystery Egg missing")
+	if shot != "":
+		player.global_position = bin.global_position + Vector3(2.5, 0.0, 3.5)
+		player.look_at(bin.global_position + Vector3(1.3, 0.9, 0.4))
+		player.rotation.x = 0
+		player.head.rotation.x = -0.35
+		await _wait_frames(5)
+		_save_shot(shot.get_basename() + "_egg.png")
 	Game.delete_save()
 
 	print("SMOKE PASS" if errors.is_empty() else "SMOKE FAIL:\n  " + "\n  ".join(errors))

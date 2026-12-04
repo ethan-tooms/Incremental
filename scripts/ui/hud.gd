@@ -7,10 +7,13 @@ var _soil: Label
 var _carry: Label
 var _carry_bar: ProgressBar
 var _bin: Label
-var _bin_bar: ProgressBar
+const MAX_SLOT_BARS := 4
+var _slot_bars: Array[ProgressBar] = []
 var _prompt: Label
 var _toast: Label
 var _toast_tween: Tween
+var _rate: Label
+var _rate_timer := 0.0
 
 
 func _ready() -> void:
@@ -35,7 +38,8 @@ func _ready() -> void:
 	_bin.offset_left = -520
 	_bin.offset_right = -28
 	_bin.offset_top = 18
-	_bin_bar = _bar(Vector2(-324, 48), Control.PRESET_TOP_RIGHT, Color(0.55, 0.38, 0.2))
+	for i in MAX_SLOT_BARS:  # one bar per bin slot; each slot rots its own leaf
+		_slot_bars.append(_bar(Vector2(-324, 48 + i * 16), Control.PRESET_TOP_RIGHT, Color(0.55, 0.38, 0.2)))
 
 	_carry = _label("", 22)
 	_carry.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
@@ -63,7 +67,7 @@ func _ready() -> void:
 	_toast.offset_bottom = 110
 	_toast.modulate = Color(1, 0.6, 0.5, 0)
 
-	var help := _label("WASD/Arrows move · Mouse look · Click leaf: pick up · E: use · Esc: free mouse", 14)
+	var help := _label("WASD/Arrows move · Mouse look · Click leaf: pick up · E: use · Tab: skill tree · Esc: free mouse", 14)
 	help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	help.offset_left = 16
 	help.offset_top = -30
@@ -74,12 +78,26 @@ func _ready() -> void:
 	e.soil_changed.connect(func(_t): _refresh())
 	e.carry_changed.connect(func(_c, _cap): _refresh())
 	e.queue_changed.connect(func(_q): _refresh())
+	e.upgrade_bought.connect(func(_id, _lv): _refresh())
+	e.stir_changed.connect(func(_on): _refresh())
+
+	_rate = _label("", 16)
+	_rate.position = Vector2(26, 58)
+	_rate.modulate = Color(1, 1, 1, 0.7)
 	_refresh()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	var e := Game.economy
-	_bin_bar.value = e.rot_progress * 100.0
+	var slots := e.bin_slots()
+	for i in _slot_bars.size():
+		var bar := _slot_bars[i]
+		bar.visible = i < slots
+		bar.value = e.slot_progress[i] * 100.0 if i < e.slot_progress.size() else 0.0
+	_rate_timer += delta
+	if _rate_timer >= 0.5:
+		_rate_timer = 0.0
+		_rate.text = "%s Soil / s" % NumberFormat.format(e.soil_per_sec)
 	var prompt := ""
 	if player and player.nearby and not Game.ui_open:
 		prompt = player.nearby.get_prompt()
@@ -101,7 +119,8 @@ func _refresh() -> void:
 	_soil.text = "Soil  %s" % NumberFormat.format(e.soil)
 	_carry.text = "Carrying  %d / %d" % [e.carried, e.carry_capacity()]
 	_carry_bar.value = 100.0 * e.carried / e.carry_capacity()
-	_bin.text = "Bin: %d rotting  (%s s each, %d at a time)" % [e.queued, String.num(e.rot_time(), 2), e.bin_slots()]
+	_bin.text = "Bin: %d rotting  (%s s each, %d at a time)%s" % [e.queued, String.num(e.rot_time(), 2), e.bin_slots(),
+		"  ×%d TURNED!" % int(Upgrades.STIR_MULTIPLIER) if e.is_stirred() else ""]
 
 
 func _label(text: String, size: int) -> Label:

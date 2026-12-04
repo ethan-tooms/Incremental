@@ -4,7 +4,6 @@ extends CharacterBody3D
 
 signal pickup_failed(reason: String)
 
-@export var walk_speed := 5.0
 @export var jump_velocity := 4.5
 @export var mouse_sensitivity := 0.0025
 
@@ -51,8 +50,9 @@ func _physics_process(delta: float) -> void:
 
 	var input := Vector2.ZERO if Game.ui_open else Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := (transform.basis * Vector3(input.x, 0, input.y)).normalized()
-	velocity.x = direction.x * walk_speed
-	velocity.z = direction.z * walk_speed
+	var speed := Game.economy.walk_speed()
+	velocity.x = direction.x * speed
+	velocity.z = direction.z * speed
 	move_and_slide()
 
 	_update_hover()
@@ -93,10 +93,31 @@ func try_pick_up() -> bool:
 	if not Game.economy.can_pick_up():
 		pickup_failed.emit("Hands full — dump at the bin [E]")
 		return false
-	Game.economy.pick_up(1)
-	hovered_leaf.collect(camera)
+	var grabbed := _rake_targets(hovered_leaf)
+	var taken := Game.economy.pick_up(grabbed.size())
+	for i in taken:
+		grabbed[i].collect(camera)
 	hovered_leaf = null
 	return true
+
+
+## The clicked leaf first, then (with the Rake) every resting leaf within the rake radius,
+## nearest first, up to free carry space.
+func _rake_targets(clicked: Leaf) -> Array[Leaf]:
+	var out: Array[Leaf] = [clicked]
+	var radius := Game.economy.rake_radius()
+	if radius <= 0.0:
+		return out
+	var space := Game.economy.carry_capacity() - Game.economy.carried
+	var center := clicked.global_position
+	var near: Array[Leaf] = []
+	for node in get_tree().get_nodes_in_group("leaves"):
+		var leaf := node as Leaf
+		if leaf != clicked and not leaf.is_collected() and leaf.is_resting() 				and leaf.global_position.distance_to(center) <= radius:
+			near.append(leaf)
+	near.sort_custom(func(a: Leaf, b: Leaf): return a.global_position.distance_squared_to(center) < b.global_position.distance_squared_to(center))
+	out.append_array(near.slice(0, maxi(space - 1, 0)))
+	return out
 
 
 func try_interact() -> bool:

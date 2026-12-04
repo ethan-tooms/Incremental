@@ -1,32 +1,115 @@
 class_name Upgrades
-## Upgrade definitions. Tuning lives here; Economy applies it.
+## Skill-tree node definitions. All tuning lives here; Economy applies it.
+##
+## kind "small": many levels, price grows by cost_growth each level.
+## kind "key":   keystone, bought once (max_level 1) for a flat price; changes how you play.
 ## mode "add": value = base + per_level * level
 ## mode "mul": value = base * per_level ^ level
+## requires: every listed node needs level >= 1 before this one unlocks (D-decision E).
+## grid: position on the tree screen (column, row); row 0 is the top.
+## fmt: how a value is shown in "now -> next" (see format_value).
 
-const ORDER := ["carry", "reach", "rot", "bin"]
+const BRANCHES := ["hands", "critters", "heap"]
+const BRANCH_NAMES := {"hands": "Hands", "heap": "Heap", "critters": "Critters"}
+
+## Order matters only for display lists and save files; the tree screen uses `grid`.
+const ORDER := [
+	"carry", "reach", "speed", "shake", "rake", "rake_radius", "barrow",
+	"rot", "bin", "yield", "stir", "worms",
+	"egg",
+]
 
 const DEFS := {
+	# --- Hands -------------------------------------------------------------------------------
 	"carry": {
-		"name": "Bigger Pockets", "desc": "+2 carry capacity",
+		"name": "Bigger Pockets", "desc": "+2 carry capacity", "branch": "hands", "kind": "small",
+		"requires": [], "grid": Vector2(1, 0),
 		"base_cost": 8.0, "cost_growth": 1.55, "max_level": 20,
-		"base": 5.0, "per_level": 2.0, "mode": "add",
+		"base": 5.0, "per_level": 2.0, "mode": "add", "fmt": "%d leaves",
 	},
 	"reach": {
-		"name": "Long Arms", "desc": "+0.75 m pickup reach",
+		"name": "Long Arms", "desc": "+0.75 m pickup reach", "branch": "hands", "kind": "small",
+		"requires": ["carry"], "grid": Vector2(0, 1),
 		"base_cost": 12.0, "cost_growth": 1.6, "max_level": 10,
-		"base": 3.0, "per_level": 0.75, "mode": "add",
+		"base": 3.0, "per_level": 0.75, "mode": "add", "fmt": "%.2f m",
 	},
+	"speed": {
+		"name": "Quick Feet", "desc": "Walk 8% faster", "branch": "hands", "kind": "small",
+		"requires": ["carry"], "grid": Vector2(2, 1),
+		"base_cost": 30.0, "cost_growth": 1.6, "max_level": 10,
+		"base": 5.0, "per_level": 1.08, "mode": "mul", "fmt": "%.1f m/s",
+	},
+	"rake": {
+		"name": "Rake", "desc": "One click grabs every leaf near the one you click", "branch": "hands",
+		"kind": "key", "requires": ["reach"], "grid": Vector2(0, 2),
+		"base_cost": 100.0, "cost_growth": 1.0, "max_level": 1,
+		"base": 0.0, "per_level": 2.0, "mode": "add", "fmt": "%.1f m radius",
+	},
+	"shake": {
+		"name": "Shake the Trees", "desc": "Leaves fall 15% faster, +8 max on the ground",
+		"branch": "hands", "kind": "small", "requires": ["speed"], "grid": Vector2(2, 2),
+		"base_cost": 80.0, "cost_growth": 1.65, "max_level": 10,
+		"base": 0.45, "per_level": 0.87, "mode": "mul", "fmt": "1 leaf / %.2f s",
+	},
+	"rake_radius": {
+		"name": "Wider Rake", "desc": "+0.5 m rake radius", "branch": "hands", "kind": "small",
+		"requires": ["rake"], "grid": Vector2(0, 3),
+		"base_cost": 200.0, "cost_growth": 1.8, "max_level": 6,
+		"base": 2.0, "per_level": 0.5, "mode": "add", "fmt": "%.1f m radius",
+	},
+	"barrow": {
+		"name": "Wheelbarrow", "desc": "Carry capacity ×2", "branch": "hands", "kind": "key",
+		"requires": ["shake"], "grid": Vector2(2, 3),
+		"base_cost": 850.0, "cost_growth": 1.0, "max_level": 1,
+		"base": 1.0, "per_level": 1.0, "mode": "add", "fmt": "×%d carry",
+	},
+	# --- Heap --------------------------------------------------------------------------------
 	"rot": {
-		"name": "Hot Heap", "desc": "Leaves rot 15% faster",
+		"name": "Hot Heap", "desc": "Leaves rot 15% faster", "branch": "heap", "kind": "small",
+		"requires": [], "grid": Vector2(6, 0),
 		"base_cost": 20.0, "cost_growth": 1.7, "max_level": 15,
-		"base": 2.0, "per_level": 0.85, "mode": "mul",
+		"base": 2.0, "per_level": 0.85, "mode": "mul", "fmt": "%.2f s per leaf",
+	},
+	"yield": {
+		"name": "Rich Soil", "desc": "+0.5 Soil per leaf", "branch": "heap", "kind": "small",
+		"requires": ["rot"], "grid": Vector2(5, 1),
+		"base_cost": 40.0, "cost_growth": 1.6, "max_level": 20,
+		"base": 1.0, "per_level": 0.5, "mode": "add", "fmt": "%.1f Soil / leaf",
 	},
 	"bin": {
-		"name": "Extra Bin Slot", "desc": "Heap rots one more leaf at a time",
-		"base_cost": 150.0, "cost_growth": 4.0, "max_level": 3,
-		"base": 1.0, "per_level": 1.0, "mode": "add",
+		"name": "Extra Bin Slot", "desc": "Heap rots one more leaf at a time", "branch": "heap",
+		"kind": "small", "requires": ["rot"], "grid": Vector2(7, 1),
+		"base_cost": 80.0, "cost_growth": 3.5, "max_level": 3,
+		"base": 1.0, "per_level": 1.0, "mode": "add", "fmt": "%d at a time",
+	},
+	"worms": {
+		"name": "Worm Bin", "desc": "All Soil ×2", "branch": "heap", "kind": "key",
+		"requires": ["yield"], "grid": Vector2(5, 2),
+		"base_cost": 1400.0, "cost_growth": 1.0, "max_level": 1,
+		"base": 1.0, "per_level": 1.0, "mode": "add", "fmt": "×%d Soil",
+	},
+	"stir": {
+		"name": "Turn the Heap", "desc": "E at the bin with empty hands: rots 3× faster for 10 s (30 s cooldown)",
+		"branch": "heap", "kind": "key", "requires": ["bin"], "grid": Vector2(7, 2),
+		"base_cost": 250.0, "cost_growth": 1.0, "max_level": 1,
+		"base": 0.0, "per_level": 1.0, "mode": "add", "fmt": "%d",
+	},
+	# --- Critters (Bucket 5 fills this in) ---------------------------------------------------
+	"egg": {
+		"name": "Mystery Egg", "desc": "Something is growing in the rich compost…", "branch": "critters",
+		"kind": "key", "requires": ["barrow", "worms"], "grid": Vector2(3.5, 3),
+		"base_cost": 7000.0, "cost_growth": 1.0, "max_level": 1,
+		"base": 0.0, "per_level": 1.0, "mode": "add", "fmt": "%d",
 	},
 }
+
+## Turn the Heap tuning.
+const STIR_MULTIPLIER := 3.0
+const STIR_DURATION := 10.0
+const STIR_COOLDOWN := 30.0
+## Shake the Trees also raises how many leaves can lie on the ground.
+const BASE_MAX_LEAVES := 70
+const MAX_LEAVES_PER_SHAKE := 8
 
 
 static func cost(id: String, level: int) -> float:
@@ -43,3 +126,22 @@ static func value(id: String, level: int) -> float:
 
 static func is_maxed(id: String, level: int) -> bool:
 	return level >= int(DEFS[id].max_level)
+
+
+static func is_keystone(id: String) -> bool:
+	return DEFS[id].kind == "key"
+
+
+static func format_value(id: String, level: int) -> String:
+	var fmt: String = DEFS[id].fmt
+	var v := value(id, level)
+	return fmt % (int(round(v)) if fmt.contains("%d") else v)
+
+
+## Ids whose `requires` list contains id (used to draw tree lines).
+static func children(id: String) -> Array[String]:
+	var out: Array[String] = []
+	for other in ORDER:
+		if id in DEFS[other].requires:
+			out.append(other)
+	return out

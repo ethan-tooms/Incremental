@@ -17,7 +17,7 @@ func _sample_economy() -> Economy:
 	e.add_soil(1234.5)
 	e.pick_up(4)
 	e.queued = 9
-	e.rot_progress = 0.4
+	e.slot_progress = [0.4]
 	return e
 
 
@@ -28,7 +28,7 @@ func test_economy_dict_round_trip() -> void:
 	assert_eq(e2.soil, 1234.5, "soil")
 	assert_eq(e2.carried, 4, "carried")
 	assert_eq(e2.queued, 9, "queued")
-	assert_eq(e2.rot_progress, 0.4, "rot_progress")
+	assert_eq(e2.slot_progress, [0.4] as Array[float], "slot progress")
 	assert_eq(e2.levels.carry, 3, "carry level")
 	assert_eq(e2.levels.rot, 2, "rot level")
 
@@ -70,7 +70,7 @@ func test_damaged_save_falls_back_to_backup() -> void:
 	e.add_soil(3)
 	SaveGame.write(PATH, SaveGame.build(e.to_dict(), {}, 0.0))  # first save is now the .bak
 	var f := FileAccess.open(PATH, FileAccess.WRITE)  # simulate a crash mid-write
-	f.store_string("{\"version\": 1, \"econ")
+	f.store_string("{\"version\": 2, \"econ")
 	f.close()
 	var r := SaveGame.read(PATH)
 	assert_true(r.ok, "loaded something")
@@ -100,7 +100,7 @@ func test_missing_version_counts_as_first_format() -> void:
 
 func test_bad_values_are_clamped() -> void:
 	var e := Economy.new()
-	e.from_dict({"soil": -50, "carried": 999, "queued": -3, "rot_progress": 7,
+	e.from_dict({"soil": -50, "carried": 999, "queued": -3, "slot_progress": [7],
 		"levels": {"carry": 500, "bin": "lots", "made_up": 3}})
 	assert_eq(e.soil, 0.0, "soil not negative")
 	assert_eq(e.levels.carry, 20, "carry clamped to max")
@@ -147,7 +147,7 @@ func test_offline_partial_progress_matches_live_play() -> void:
 	SaveGame.apply_offline(away, 0.0, seconds)
 	assert_eq(away.queued, live.queued, "same queue")
 	assert_true(absf(away.soil - live.soil) < 1e-9, "same soil")
-	assert_true(absf(away.rot_progress - live.rot_progress) < 1e-6, "same partial progress")
+	assert_true(absf(away.slot_progress[0] - live.slot_progress[0]) < 1e-6, "same partial progress")
 
 
 func test_capped_report() -> void:
@@ -164,3 +164,16 @@ func test_duration_format() -> void:
 	assert_eq(NumberFormat.duration(754), "12m 34s")
 	assert_eq(NumberFormat.duration(8040), "2h 14m")
 	assert_eq(NumberFormat.duration(190000), "2d 4h")
+
+
+func test_v1_save_migrates_to_slots() -> void:
+	var v1 := {"version": 1, "saved_at": 0, "economy": {"soil": 3, "queued": 4, "rot_progress": 0.6,
+		"levels": {"rot": 1, "bin": 1}}}
+	var r := SaveGame.parse(JSON.stringify(v1))
+	assert_true(r.ok, "v1 loads")
+	assert_eq(r.data.version, 2, "migrated to v2")
+	assert_true(not r.data.economy.has("rot_progress"), "old field removed")
+	var e := Economy.new()
+	e.from_dict(r.data.economy)
+	assert_eq(e.slot_progress.size(), 2, "both slots busy (4 queued, 2 slots)")
+	assert_true(absf(e.slot_progress[0] - 0.6) < 1e-6, "old progress kept in first slot")

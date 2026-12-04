@@ -16,15 +16,16 @@ Read `DECISIONS.md` (the source of truth), `docs/DESIGN_BRIEF.md` and `docs/ROAD
 - Smoke test (real game window, plays the core loop): `... _console.exe --path . -- --smoke` → prints `SMOKE PASS`
 - Screenshot: `... _console.exe --path . -- --screenshot=<abs path>.png`, then view the PNG. Use this to check visuals yourself before every checkpoint.
 - Saves: real save is `%APPDATA%\Compost\save.json`. Any dev flag (`--smoke`, `--screenshot=`, `--fresh`) and the test runner use `save_dev.json` instead; `--fresh`/`--smoke` wipe it first. Bump `SaveGame.VERSION` and add a migration step whenever the save shape changes.
+- Balance sim: `... _console.exe --headless --path . --script res://scripts/dev/run_balance.gd` → rewrites `docs/balance/*.csv` and prints pacing. Rerun after any price change (see `docs/BALANCE.md`).
 - After adding or renaming scripts with `class_name`, run `... --headless --path . --import` once.
 - Add tests (`tests/test_*.gd`, extending `res://tests/test_case.gd`) for all pure logic. Extend `--smoke` in `scripts/main.gd` for new gameplay flows.
 
 ## Code layout
-- `scripts/core/`: pure logic, no scene dependencies (Economy, Upgrades tuning, NumberFormat, SaveGame: save format + offline maths). Keep gameplay math here so it stays testable.
+- `scripts/core/`: pure logic, no scene dependencies (Economy, Upgrades = skill-tree nodes + tuning, NumberFormat, SaveGame: save format + offline maths, BalanceSim). Keep gameplay math here so it stays testable.
 - `scripts/world/`: yard objects (Leaf, LeafSpawner, Interactable base, CompostBin, UpgradeStand).
-- `scripts/ui/`: HUD and the upgrade menu (built in code).
+- `scripts/ui/`: HUD, skill tree (Tab), away panel (all built in code).
 - `scripts/game.gd`: autoload `Game` (holds `economy`, `ui_open`; loads on start, autosaves, saves on quit).
-- Input actions in `project.godot`: move_* (WASD and arrow keys), jump, pick_up (left mouse), interact (E), release_mouse (Esc).
+- Input actions in `project.godot`: move_* (WASD and arrow keys), jump, pick_up (left mouse), interact (E), open_tree (Tab), release_mouse (Esc).
 
 ## Skills
 Game-dev skills are installed in `.claude/skills/` (from gamedev-skills/awesome-gamedev-agent-skills; see `SOURCE.md` there). **Use them**: before working in an area, load the matching skill. Examples: `save-systems` for saving and offline progress, `godot-3d-essentials`/`godot-physics` for world work, `game-feel` for feel and polish, `game-ui-ux`/`godot-ui-control` for menus, `godot-gdscript-headless-testing` for tests, `steam-publish`/`godot-export` for shipping, `create-game-assets` for the Blender pipeline. Where a skill conflicts with `DECISIONS.md` or Ethan's rules above, those win.

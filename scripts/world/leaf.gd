@@ -96,3 +96,7 @@ func collect(toward: Node3D) -> void:
 
 func is_collected() -> bool:
 	return _collected
+
+
+func is_resting() -> bool:
+	return not _falling

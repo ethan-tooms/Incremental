@@ -62,14 +62,22 @@ func _ready() -> void:
 func show_report(report: Dictionary) -> void:
 	Game.pending_report = {}
 	var leaves: int = report.leaves
-	_body.text = "You were gone for %s.\nYour heap rotted %d %s into  +%s Soil." % [
-		NumberFormat.duration(report.away), leaves, "leaf" if leaves == 1 else "leaves",
-		NumberFormat.format(report.soil)]
+	var lines: Array[String] = ["You were gone for %s." % NumberFormat.duration(report.away)]
+	var helpers: Dictionary = report.get("critter_leaves", {})
+	var helper_bits: Array[String] = []
+	for s in ["mulchbug", "wiggler"]:
+		if helpers.get(s, 0) > 0:
+			helper_bits.append("%s from %s" % [NumberFormat.format(helpers[s]), Upgrades.SOURCE_NAMES[s]])
+	if not helper_bits.is_empty():
+		lines.append("Your critters brought in leaves: %s." % ", ".join(helper_bits))
+	lines.append("Your heap rotted %s %s into  +%s Soil." % [NumberFormat.format(leaves),
+		"leaf" if leaves == 1 else "leaves", NumberFormat.format(report.soil)])
+	_body.text = "\n".join(lines)
 	var notes: Array[String] = []
 	if report.capped:
 		notes.append("Offline time counts up to %s." % NumberFormat.duration(SaveGame.MAX_OFFLINE_SECONDS))
-	if Game.economy.queued == 0:
-		notes.append("The bin is empty now. Only leaves already in the bin rot while you're away.")
+	if Game.economy.queued == 0 and Game.economy.mulchbug_count() + Game.economy.wiggler_count() == 0:
+		notes.append("The bin is empty now. Only leaves already in the bin rot while you're away. Critters can keep gathering for you.")
 	_note.text = " ".join(notes)
 	_note.visible = not notes.is_empty()
 	visible = true

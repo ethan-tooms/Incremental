@@ -127,17 +127,41 @@ static func offline_seconds(saved_at: float, now_unix: float) -> float:
 	return clampf(now_unix - saved_at, 0.0, MAX_OFFLINE_SECONDS)
 
 
-## Runs offline catch-up on an Economy: leaves already in the bin keep rotting; nothing new
-## is gathered. Returns a report for the "while you were away" panel.
+## Runs offline catch-up on an Economy: leaves in the bin keep rotting, and critters keep
+## bringing leaves at their modelled rate (D22 as revised in Bucket 4b). You gather nothing.
+## Returns a report for the "while you were away" panel.
 static func apply_offline(e: Economy, saved_at: float, now_unix: float) -> Dictionary:
 	var raw := now_unix - saved_at if is_finite(now_unix - saved_at) else 0.0
 	var counted := offline_seconds(saved_at, now_unix)
-	var queued_before := e.queued
-	var soil_earned := e.tick(counted, true) if counted > 0.0 else 0.0
+	var composted_before: int = e.stats.leaves_composted
+	var soil_earned := 0.0
+	var brought := {"mulchbug": 0, "wiggler": 0}
+	var rates := {"mulchbug": e.critter_rate("mulchbug"), "wiggler": e.critter_rate("wiggler")}
+	var total_rate: float = rates.mulchbug + rates.wiggler
+	if counted <= 0.0:
+		pass
+	elif total_rate <= 0.0:
+		soil_earned = e.tick(counted, true)
+	else:
+		# Critters can't bring leaves faster than they fall from the trees.
+		var scale := minf(1.0, (1.0 / e.spawn_interval()) / total_rate)
+		var steps := clampi(ceili(counted / 5.0), 1, 6000)
+		var dt := counted / steps
+		var owed := {"mulchbug": 0.0, "wiggler": 0.0}
+		for i in steps:
+			for s in owed:
+				owed[s] += rates[s] * scale * dt
+				var n := int(owed[s])
+				if n > 0:
+					owed[s] -= n
+					brought[s] += n
+					e.add_to_bin(n, s)
+			soil_earned += e.tick(dt, true)
 	return {
 		"away": maxf(raw, 0.0),
 		"counted": counted,
 		"capped": raw > MAX_OFFLINE_SECONDS,
-		"leaves": queued_before - e.queued,
+		"leaves": e.stats.leaves_composted - composted_before,
+		"critter_leaves": brought,
 		"soil": soil_earned,
 	}

@@ -12,6 +12,7 @@ extends Node3D
 @onready var leaves: Node3D = $Leaves
 
 var away_panel: Control
+var critters: Node3D
 
 
 func _ready() -> void:
@@ -22,6 +23,11 @@ func _ready() -> void:
 	menu.bought.connect(_on_node_bought)
 	Game.player = player
 	_apply_player_state(Game.loaded_player_state)
+	critters = preload("res://scripts/world/critters.gd").new()
+	critters.name = "Critters"
+	critters.bin = bin
+	add_child(critters)
+	critters.sync()
 	away_panel = preload("res://scripts/ui/away_panel.gd").new()
 	away_panel.name = "AwayPanel"
 	$HUD.add_child(away_panel)
@@ -232,6 +238,44 @@ func _smoke_test(shot: String) -> void:
 		player.head.rotation.x = -0.35
 		await _wait_frames(5)
 		_save_shot(shot.get_basename() + "_egg.png")
+
+	# 13. Critters: the tree spawned them, and they really deliver leaves to the bin.
+	if critters.bugs.size() != e.mulchbug_count() or critters.burrows.size() != e.wiggler_count():
+		errors.append("critters %d/%d bugs, %d/%d burrows" % [critters.bugs.size(), e.mulchbug_count(), critters.burrows.size(), e.wiggler_count()])
+	var bug_before: int = e.stats.leaves_by.mulchbug
+	var wig_before: int = e.stats.leaves_by.wiggler
+	var burrow: Node3D = critters.burrows[0]
+	leaves.spawn_at(burrow.global_position + Vector3(1.0, Leaf.GROUND_Y, 0.5))
+	Engine.time_scale = 4.0
+	for i in 40:  # up to ~40 game seconds
+		await get_tree().create_timer(1.0).timeout
+		if e.stats.leaves_by.mulchbug > bug_before and e.stats.leaves_by.wiggler > wig_before:
+			break
+	Engine.time_scale = 1.0
+	if e.stats.leaves_by.mulchbug <= bug_before:
+		errors.append("no Mulchbug delivered a leaf")
+	if e.stats.leaves_by.wiggler <= wig_before:
+		errors.append("no Wiggler pulled a leaf")
+	if shot != "":
+		player.global_position = Vector3(0, 4, 9)
+		player.rotation = Vector3.ZERO
+		player.head.rotation.x = -0.45
+		await _wait_frames(5)
+		_save_shot(shot.get_basename() + "_critters.png")
+
+	# 14. Stats page: Q switches pages inside the Tab menu.
+	menu.open()
+	var q := InputEventKey.new()
+	q.physical_keycode = KEY_Q
+	q.pressed = true
+	Input.parse_input_event(q)
+	await _wait_frames(5)
+	if menu.page != "stats":
+		errors.append("Q did not switch to the Stats page")
+	if shot != "":
+		_save_shot(shot.get_basename() + "_stats.png")
+	menu.show_page("tree")
+	menu.close()
 	Game.delete_save()
 
 	print("SMOKE PASS" if errors.is_empty() else "SMOKE FAIL:\n  " + "\n  ".join(errors))

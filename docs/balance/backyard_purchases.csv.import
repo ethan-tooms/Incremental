@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://c5o10e3kxvi62"
+
+[deps]
+
+files=["res://docs/balance/backyard_purchases.time.translation", "res://docs/balance/backyard_purchases.node.translation", "res://docs/balance/backyard_purchases.level.translation", "res://docs/balance/backyard_purchases.cost.translation", "res://docs/balance/backyard_purchases.soil.translation"]
+
+source_file="res://docs/balance/backyard_purchases.csv"
+dest_files=["res://docs/balance/backyard_purchases.time.translation", "res://docs/balance/backyard_purchases.node.translation", "res://docs/balance/backyard_purchases.level.translation", "res://docs/balance/backyard_purchases.cost.translation", "res://docs/balance/backyard_purchases.soil.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

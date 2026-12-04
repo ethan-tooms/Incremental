@@ -27,6 +27,7 @@ var purchases: Array[Dictionary] = []  # {t, id, level, cost, rate}
 var timeline: Array[Dictionary] = []  # one row per minute
 var _gather_left := 0.0  # seconds of the current action left
 var _walking := false
+var _critter_owed := {"mulchbug": 0.0, "wiggler": 0.0}
 var _earned_window: Array[float] = []
 var _earned_sum := 0.0
 
@@ -39,7 +40,9 @@ func run(max_seconds := 4.0 * 3600.0) -> float:
 		t += DT
 		if t >= next_minute:
 			timeline.append({"minute": int(next_minute / 60.0), "soil": e.soil, "rate": rate(),
-				"gather_rate": gather_rate(), "rot_rate": rot_rate(), "bought": purchases.size()})
+				"gather_rate": gather_rate(), "rot_rate": rot_rate(), "bought": purchases.size(),
+				"critter_rate": e.critter_rate("mulchbug") + e.critter_rate("wiggler"),
+				"critter_share": critter_share()})
 			next_minute += 60.0
 	return t
 
@@ -47,6 +50,14 @@ func run(max_seconds := 4.0 * 3600.0) -> float:
 func _step() -> void:
 	# Leaves keep falling.
 	ground = minf(ground + DT / e.spawn_interval(), e.max_leaves())
+	# Critters bring leaves at their modelled rate, from the same pool of fallen leaves.
+	for s in _critter_owed:
+		_critter_owed[s] += e.critter_rate(s) * DT
+		var n := mini(int(_critter_owed[s]), int(ground))
+		if n > 0:
+			_critter_owed[s] -= n
+			ground -= n
+			e.add_to_bin(n, s)
 	# The player acts.
 	_gather_left -= DT
 	if _gather_left <= 0.0:
@@ -134,10 +145,18 @@ func purchases_csv() -> String:
 
 
 func timeline_csv() -> String:
-	var lines := PackedStringArray(["minute,soil_banked,soil_per_sec,gather_leaves_per_sec,rot_leaves_per_sec,nodes_bought"])
+	var lines := PackedStringArray(["minute,soil_banked,soil_per_sec,gather_leaves_per_sec,critter_leaves_per_sec,rot_leaves_per_sec,critter_share_of_soil,nodes_bought"])
 	for r in timeline:
-		lines.append("%d,%.0f,%.2f,%.2f,%.2f,%d" % [r.minute, r.soil, r.rate, r.gather_rate, r.rot_rate, r.bought])
+		lines.append("%d,%.0f,%.2f,%.2f,%.2f,%.2f,%.2f,%d" % [r.minute, r.soil, r.rate, r.gather_rate, r.critter_rate, r.rot_rate, r.critter_share, r.bought])
 	return "\n".join(lines) + "\n"
+
+
+## Share of all Soil earned so far that came from critter-brought leaves (0..1).
+func critter_share() -> float:
+	var life := e.lifetime_soil()
+	if life <= 0.0:
+		return 0.0
+	return (e.stats.soil_by.mulchbug + e.stats.soil_by.wiggler) / life
 
 
 ## Pacing summary against the Bucket 4 targets (D-decision C).
@@ -155,4 +174,5 @@ func summary() -> Dictionary:
 		if Upgrades.is_keystone(p.id):
 			keys.append("%s @ %s" % [Upgrades.DEFS[p.id].name, NumberFormat.duration(p.t)])
 	return {"egg_at": t if e.levels.egg > 0 else INF, "first_buy": first, "max_gap": max_gap,
-		"max_gap_at": max_gap_at, "keystones": keys, "bought": purchases.size()}
+		"max_gap_at": max_gap_at, "keystones": keys, "bought": purchases.size(),
+		"critter_share": critter_share()}

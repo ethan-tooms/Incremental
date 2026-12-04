@@ -39,7 +39,7 @@ Buy upgrades / hatch creatures  ←  Earn Soil (currency)  ←  Compost breaks d
 
 | Stage | Zone | New things | Feel |
 |---|---|---|---|
-| 1 | Backyard | Leaves, rake, bigger bin | Fully active |
+| 1 | Backyard | Leaves, rake, bigger bin, small helpers (Mulchbugs, Wigglers), a Mystery Egg | Mostly active, plus small helpers |
 | 2 | Meadow | First creatures hatch (gatherers) | Active plus first helpers |
 | 3 | Woodland | Logs and fungi, digger creatures, several bins | Managing helpers |
 | 4+ | Strange biome(s), as many as stay fun | Bioluminescent or alien matter, rare creatures | Mostly managing, big choices |

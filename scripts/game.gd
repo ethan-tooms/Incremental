@@ -50,6 +50,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	economy.tick(delta)
+	economy.stats.play_time += delta
 	_autosave_timer += delta
 	if _autosave_timer >= AUTOSAVE_INTERVAL:
 		save_game()

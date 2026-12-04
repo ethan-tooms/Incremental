@@ -65,7 +65,7 @@ func _update_hover() -> void:
 	var hit: Leaf = null
 	if reach_ray.is_colliding() and reach_ray.get_collider() is Leaf:
 		hit = reach_ray.get_collider()
-		if hit.is_collected():
+		if hit.is_collected() or hit.claimed:
 			hit = null
 	if hit != hovered_leaf:
 		if is_instance_valid(hovered_leaf):
@@ -113,7 +113,7 @@ func _rake_targets(clicked: Leaf) -> Array[Leaf]:
 	var near: Array[Leaf] = []
 	for node in get_tree().get_nodes_in_group("leaves"):
 		var leaf := node as Leaf
-		if leaf != clicked and not leaf.is_collected() and leaf.is_resting() 				and leaf.global_position.distance_to(center) <= radius:
+		if leaf != clicked and leaf.is_available() and leaf.global_position.distance_to(center) <= radius:
 			near.append(leaf)
 	near.sort_custom(func(a: Leaf, b: Leaf): return a.global_position.distance_squared_to(center) < b.global_position.distance_squared_to(center))
 	out.append_array(near.slice(0, maxi(space - 1, 0)))

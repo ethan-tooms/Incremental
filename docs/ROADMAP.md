@@ -10,7 +10,7 @@ There's no fixed deadline (D12): we move on when a bucket is good, not when a da
 | 2 | Core loop prototype (shapes only) | First person: click leaves to pick up, press E to dump, leaves rot into Soil, 4 test upgrades. *Is it fun?* | ✅ Done (Ethan: "feels good") |
 | 3 | Economy foundation | Big-number handling, save/load, offline progress, first upgrades | ✅ Done |
 | 4 | Skill tree + spend-vs-save tuning | 3-branch tree; balance spreadsheet | ✅ Done |
-| 4b | Backyard critters + stats screen | Mulchbugs and Wigglers (small helpers), "what earns the most" stats page | — |
+| 4b | Backyard critters + stats screen | Mulchbugs and Wigglers (small helpers), "what earns the most" stats page | ✅ Done |
 | 5 | Creatures + automation | First hatchable helpers; the active→idle shift | — |
 | 6 | Zones + content to ending | Meadow, woodland, strange biomes, finale. Each zone: finale keystone → player-chosen gate purchase → new area + new tree section (D32) | — |
 | 7 | Art + audio pass | Art style decision; low-poly Blender models/CC0 3D assets, SFX, music | — |

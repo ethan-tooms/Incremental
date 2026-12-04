@@ -15,6 +15,7 @@ func _initialize() -> void:
 	print("Longest wait:     %s (ending at %s)" % [NumberFormat.duration(s.max_gap), NumberFormat.duration(s.max_gap_at)])
 	print("Nodes bought:     ", s.bought)
 	print("Keystones:        ", ", ".join(s.keystones))
+	print("Critter share:    %d%% of all Soil by the Egg" % roundi(s.critter_share * 100.0))
 	quit()
 
 

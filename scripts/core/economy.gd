@@ -2,6 +2,8 @@ class_name Economy
 extends RefCounted
 ## All game-state numbers for the core loop. No scene dependencies, so it can be tested headless.
 ## Flow: pick_up() leaves into your hands → dump() into the bin queue → tick() rots them into Soil.
+## Critters add leaves to the bin directly with add_to_bin(). The bin remembers who brought
+## what (queue_share), so the stats page can show which source earns the most.
 
 signal soil_changed(total: float)
 signal carry_changed(carried: int, capacity: int)
@@ -23,11 +25,60 @@ var stir_cooldown_left := 0.0
 ## Smoothed Soil per second from live play (used for "time to afford"). Not saved.
 var soil_per_sec := 0.0
 const RATE_SMOOTHING_SECONDS := 15.0
+## How many of the queued leaves came from each source (floats; they sum to `queued`).
+var queue_share: Dictionary = {}
+## Lifetime numbers for the stats page (saved).
+var stats: Dictionary = {}
+## Smoothed Soil per second per source, and leaves per second arriving at the bin. Not saved.
+var source_rate: Dictionary = {}
+var arrival_rate := 0.0
+var _arrived_this_tick := 0
 
 
 func _init() -> void:
 	for id in Upgrades.ORDER:
 		levels[id] = 0
+	_reset_stats()
+
+
+func _reset_stats() -> void:
+	stats = {"soil_by": {}, "leaves_by": {}, "leaves_composted": 0, "stirs": 0, "play_time": 0.0}
+	for s in Upgrades.SOURCES:
+		stats.soil_by[s] = 0.0
+		stats.leaves_by[s] = 0
+		queue_share[s] = 0.0
+		source_rate[s] = 0.0
+
+
+# --- Critters --------------------------------------------------------------------------------
+
+func mulchbug_count() -> int:
+	return 0 if levels.nest == 0 else int(Upgrades.value("bugs", levels.bugs))
+
+
+func mulchbug_carry() -> int:
+	return int(Upgrades.value("mandibles", levels.mandibles))
+
+
+func wiggler_count() -> int:
+	return int(Upgrades.value("burrow", levels.burrow))
+
+
+## Modelled leaves per second each critter source brings to the bin. Used for offline
+## progress and the balance simulation (live critters walk around for real).
+func critter_rate(source: String) -> float:
+	match source:
+		"mulchbug":
+			var n := mulchbug_count()
+			if n == 0:
+				return 0.0
+			var c := mulchbug_carry()
+			var cycle := c * (Upgrades.MULCHBUG_SEEK_DISTANCE / Upgrades.MULCHBUG_SPEED + Upgrades.MULCHBUG_PICK_TIME) \
+				+ Upgrades.MULCHBUG_TRIP_DISTANCE / Upgrades.MULCHBUG_SPEED
+			return n * c / cycle
+		"wiggler":
+			return wiggler_count() * Upgrades.WIGGLER_UPTIME / Upgrades.WIGGLER_INTERVAL
+	return 0.0
 
 
 func carry_capacity() -> int:
@@ -80,6 +131,7 @@ func stir() -> bool:
 		return false
 	stir_time_left = Upgrades.STIR_DURATION
 	stir_cooldown_left = Upgrades.STIR_DURATION + Upgrades.STIR_COOLDOWN
+	stats.stirs += 1
 	stir_changed.emit(true)
 	return true
 
@@ -107,11 +159,21 @@ func dump() -> int:
 	if n == 0:
 		return 0
 	carried = 0
-	queued += n
-	_fill_slots()
 	carry_changed.emit(carried, carry_capacity())
-	queue_changed.emit(queued)
+	add_to_bin(n, "you")
 	return n
+
+
+## Puts n leaves into the bin, remembering who brought them (a source in Upgrades.SOURCES).
+func add_to_bin(n: int, source: String) -> void:
+	if n <= 0:
+		return
+	queued += n
+	queue_share[source] = queue_share.get(source, 0.0) + n
+	stats.leaves_by[source] = stats.leaves_by.get(source, 0) + n
+	_arrived_this_tick += n
+	_fill_slots()
+	queue_changed.emit(queued)
 
 
 ## Advances rotting. Up to bin_slots() leaves rot at once, each taking rot_time() seconds
@@ -127,6 +189,7 @@ func tick(delta: float, quiet := false) -> float:
 		if was_stirred and not is_stirred():
 			stir_changed.emit(false)
 	var earned := 0.0
+	var earned_by := {}
 	_fill_slots()
 	if not slot_progress.is_empty():
 		var value := leaf_value()
@@ -137,6 +200,7 @@ func tick(delta: float, quiet := false) -> float:
 			# finish several leaves in one slot).
 			while slot_progress[i] >= 1.0 and queued > 0:
 				slot_progress[i] -= 1.0
+				_credit_sources(value, earned_by)
 				queued -= 1
 				earned += value
 				if not quiet:
@@ -148,7 +212,42 @@ func tick(delta: float, quiet := false) -> float:
 	if not quiet and delta > 0.0:
 		var k := 1.0 - exp(-delta / RATE_SMOOTHING_SECONDS)
 		soil_per_sec += (earned / delta - soil_per_sec) * k
+		for s in Upgrades.SOURCES:
+			source_rate[s] += (earned_by.get(s, 0.0) / delta - source_rate[s]) * k
+		arrival_rate += (_arrived_this_tick / delta - arrival_rate) * k
+	_arrived_this_tick = 0
 	return earned
+
+
+## A finished leaf is credited to sources by their share of the bin (the heap is mixed).
+func _credit_sources(value: float, earned_by: Dictionary) -> void:
+	var total := 0.0
+	for s in queue_share:
+		total += queue_share[s]
+	stats.leaves_composted += 1
+	if total <= 0.0:
+		queue_share["you"] = float(queued)
+		total = float(queued)
+	for s in queue_share:
+		var frac: float = queue_share[s] / total
+		if frac <= 0.0:
+			continue
+		queue_share[s] = maxf(queue_share[s] - frac, 0.0)
+		stats.soil_by[s] = stats.soil_by.get(s, 0.0) + value * frac
+		earned_by[s] = earned_by.get(s, 0.0) + value * frac
+
+
+## Total Soil ever earned (all sources).
+func lifetime_soil() -> float:
+	var t := 0.0
+	for s in stats.soil_by:
+		t += stats.soil_by[s]
+	return t
+
+
+## Leaves per second the bin can rot right now (all slots, including a stir).
+func rot_capacity() -> float:
+	return bin_slots() / rot_time() * (Upgrades.STIR_MULTIPLIER if is_stirred() else 1.0)
 
 
 ## Matches slot_progress to the leaves that can rot now: new leaves start at 0 in free slots;
@@ -217,6 +316,8 @@ func to_dict() -> Dictionary:
 		"queued": queued,
 		"slot_progress": slot_progress.duplicate(),
 		"levels": levels.duplicate(),
+		"queue_share": queue_share.duplicate(),
+		"stats": stats.duplicate(true),
 	}
 
 
@@ -236,6 +337,27 @@ func from_dict(d: Dictionary) -> void:
 		for p in saved:
 			slot_progress.append(clampf(_num(p), 0.0, 0.999999))
 	_fill_slots()
+	# Who brought the queued leaves (added in Bucket 4b; older saves count them as yours).
+	_reset_stats()
+	var share: Dictionary = d.get("queue_share", {}) if d.get("queue_share") is Dictionary else {}
+	var share_total := 0.0
+	for s in Upgrades.SOURCES:
+		queue_share[s] = maxf(_num(share.get(s, 0.0)), 0.0)
+		share_total += queue_share[s]
+	if share_total <= 0.0 and queued > 0:
+		queue_share["you"] = float(queued)
+	elif share_total > 0.0:
+		for s in Upgrades.SOURCES:  # keep shares summing to queued
+			queue_share[s] *= queued / share_total
+	var st: Dictionary = d.get("stats", {}) if d.get("stats") is Dictionary else {}
+	var soil_by: Dictionary = st.get("soil_by", {}) if st.get("soil_by") is Dictionary else {}
+	var leaves_by: Dictionary = st.get("leaves_by", {}) if st.get("leaves_by") is Dictionary else {}
+	for s in Upgrades.SOURCES:
+		stats.soil_by[s] = maxf(_num(soil_by.get(s, 0.0)), 0.0)
+		stats.leaves_by[s] = maxi(_int(leaves_by.get(s, 0)), 0)
+	stats.leaves_composted = maxi(_int(st.get("leaves_composted", 0)), 0)
+	stats.stirs = maxi(_int(st.get("stirs", 0)), 0)
+	stats.play_time = maxf(_num(st.get("play_time", 0.0)), 0.0)
 	soil_changed.emit(soil)
 	carry_changed.emit(carried, carry_capacity())
 	queue_changed.emit(queued)

@@ -35,12 +35,22 @@ tools/godot/Godot_v4.7.2-stable_win64_console.exe --headless --path . --script r
 The simulated player's habits (aim time per leaf, walking distance) are guesses. If real play
 feels faster or slower, we adjust those constants first, then the prices.
 
-## Pacing targets (DECISIONS D29) and the current result
+## Critters
+Live critters really walk around. Offline progress and the simulation use a simple model
+with the same constants (`Upgrades.MULCHBUG_*`, `WIGGLER_*`):
+- A Mulchbug trip: grab `carry` leaves (walk 3 m + 0.8 s each), then 18 m to the bin and back,
+  at 1.8 m/s. Leaves per second = bugs × carry ÷ trip time.
+- A Wiggler pulls one leaf every 5 s, and finds one in range about 75% of the time.
+- Critters can never bring leaves faster than they fall from the trees.
+If live critters turn out faster or slower than the model, we adjust the model constants.
+
+## Pacing targets (DECISIONS D29, D35) and the current result
 | Target | Simulated |
 |---|---|
 | First purchase under 30 s | 25 s |
-| Something affordable every 1–2 min | longest wait 1m 57s |
-| A keystone every ~8–10 min | Rake 9m · Turn the Heap 19m · Wheelbarrow 29m · Worm Bin 36m |
-| ~45 min to the Mystery Egg | 46m |
+| Something affordable every 1–2 min | longest wait 2m 07s |
+| A keystone every ~8–10 min | Nest 5m · Rake 12m · Turn the Heap 21m · Wheelbarrow 27m · Worm Bin 37m |
+| ~45 min to the Mystery Egg | 48m |
+| Critters earn 25–35% of Soil by the Egg | 28% |
 
 `tests/test_skill_tree.gd :: test_backyard_pacing_targets` fails if a change breaks these.

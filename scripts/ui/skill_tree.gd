@@ -1,6 +1,7 @@
 extends Control
-## Skill tree screen (Hands · Critters · Heap). Tab anywhere or E at the stand opens it;
-## Tab / E / Esc closes. Click a node (or focus it and press Enter) to buy.
+## Tab menu: Skill Tree page (Hands · Critters · Heap) and Stats page. Tab anywhere or E at
+## the stand opens it; Tab / E / Esc closes; Q or the page buttons switch pages.
+## Click a node (or focus it and press Enter) to buy.
 ## Hover or focus a node to see what it does, its price and how long until you can afford it.
 
 signal bought(id: String)
@@ -24,6 +25,12 @@ var _info_body: Label
 var _info_cost: Label
 var _selected := "carry"
 var _info_timer := 0.0
+var _tree_page: VBoxContainer
+var _stats_page: VBoxContainer
+var _tab_tree: Button
+var _tab_stats: Button
+var _footer: Label
+var page := "tree"
 
 
 func _ready() -> void:
@@ -51,9 +58,14 @@ func _ready() -> void:
 	panel.add_child(box)
 
 	var header := HBoxContainer.new()
-	var title := _label("Skill Tree", 30)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(title)
+	header.add_theme_constant_override("separation", 8)
+	_tab_tree = _tab_button("Skill Tree", "tree")
+	_tab_stats = _tab_button("Stats", "stats")
+	header.add_child(_tab_tree)
+	header.add_child(_tab_stats)
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(spacer)
 	_soil = _label("", 22)
 	_soil.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	header.add_child(_soil)
@@ -65,7 +77,10 @@ func _ready() -> void:
 		max_grid = max_grid.max(Upgrades.DEFS[id].grid)
 	_canvas.custom_minimum_size = Vector2(max_grid.x * STEP.x + NODE_SIZE.x, TOP + max_grid.y * STEP.y + NODE_SIZE.y)
 	_canvas.draw.connect(_draw_lines)
-	box.add_child(_canvas)
+	_tree_page = VBoxContainer.new()
+	_tree_page.add_theme_constant_override("separation", 10)
+	box.add_child(_tree_page)
+	_tree_page.add_child(_canvas)
 
 	for branch in Upgrades.BRANCHES:
 		var xs: Array[float] = []
@@ -109,11 +124,17 @@ func _ready() -> void:
 	info_box.add_child(_info_title)
 	info_box.add_child(_info_body)
 	info_box.add_child(_info_cost)
-	box.add_child(info)
+	_tree_page.add_child(info)
 
-	var footer := _label("Click or Enter: buy  ·  Tab / E / Esc: close  ·  ★ = keystone (bought once, changes how you play)", 14)
-	footer.modulate = Color(1, 1, 1, 0.5)
-	box.add_child(footer)
+	_stats_page = preload("res://scripts/ui/stats_page.gd").new()
+	_stats_page.visible = false
+	box.add_child(_stats_page)
+	_stats_page.custom_minimum_size.y = _canvas.custom_minimum_size.y + info.custom_minimum_size.y + 10
+
+	_footer = _label("", 14)
+	_footer.modulate = Color(1, 1, 1, 0.5)
+	box.add_child(_footer)
+	show_page("tree")
 
 	Game.economy.soil_changed.connect(func(_t): _refresh())
 	Game.economy.upgrade_bought.connect(func(_id, _lv): _refresh())
@@ -126,8 +147,26 @@ func open() -> void:
 	visible = true
 	Game.ui_open = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	show_page(page)
+
+
+func show_page(p: String) -> void:
+	page = p
+	_tree_page.visible = p == "tree"
+	_stats_page.visible = p == "stats"
+	_tab_tree.button_pressed = p == "tree"
+	_tab_stats.button_pressed = p == "stats"
+	if p == "tree":
+		_footer.text = "Click or Enter: buy  ·  Q: Stats  ·  Tab / E / Esc: close  ·  ★ = keystone (bought once, changes how you play)"
+	else:
+		_footer.text = "Q: Skill Tree  ·  Tab / E / Esc: close"
 	_refresh()
-	_buttons[_selected].grab_focus()
+	if not visible:
+		return
+	if p == "tree":
+		_buttons[_selected].grab_focus()
+	else:
+		_tab_stats.grab_focus()
 
 
 func close() -> void:
@@ -148,6 +187,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			or event.is_action_pressed("release_mouse"):
 		close()
 		get_viewport().set_input_as_handled()
+	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_Q:
+		show_page("stats" if page == "tree" else "tree")
+		get_viewport().set_input_as_handled()
 
 
 func _process(delta: float) -> void:
@@ -157,6 +199,27 @@ func _process(delta: float) -> void:
 	if _info_timer >= 0.5:  # keep "time to afford" ticking
 		_info_timer = 0.0
 		_refresh()
+
+
+func _tab_button(text: String, p: String) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.toggle_mode = true
+	b.add_theme_font_size_override("font_size", 24)
+	b.custom_minimum_size = Vector2(150, 44)
+	for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+		var sb := StyleBoxFlat.new()
+		sb.set_corner_radius_all(8)
+		sb.set_content_margin_all(6)
+		if state == "focus":
+			sb.draw_center = false
+			sb.border_color = Color(1, 1, 1, 0.8)
+			sb.set_border_width_all(2)
+		else:
+			sb.bg_color = Color(0.45, 0.34, 0.2) if state.contains("pressed") else Color(0.22, 0.17, 0.12)
+		b.add_theme_stylebox_override(state, sb)
+	b.pressed.connect(func(): show_page(p))
+	return b
 
 
 func _try_buy(id: String) -> void:
@@ -193,6 +256,8 @@ func _state(id: String) -> String:
 
 func _refresh() -> void:
 	var e := Game.economy
+	if _stats_page and _stats_page.visible:
+		_stats_page.refresh()
 	_soil.text = "Soil  %s   (%s / s)" % [NumberFormat.format(e.soil), NumberFormat.format(e.soil_per_sec)]
 	for id in _buttons:
 		var b: Button = _buttons[id]

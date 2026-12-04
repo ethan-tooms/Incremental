@@ -16,7 +16,7 @@ const BRANCH_NAMES := {"hands": "Hands", "heap": "Heap", "critters": "Critters"}
 const ORDER := [
 	"carry", "reach", "speed", "shake", "rake", "rake_radius", "barrow",
 	"rot", "bin", "yield", "stir", "worms",
-	"egg",
+	"nest", "bugs", "mandibles", "burrow", "egg",
 ]
 
 const DEFS := {
@@ -42,7 +42,7 @@ const DEFS := {
 	"rake": {
 		"name": "Rake", "desc": "One click grabs every leaf near the one you click", "branch": "hands",
 		"kind": "key", "requires": ["reach"], "grid": Vector2(0, 2),
-		"base_cost": 100.0, "cost_growth": 1.0, "max_level": 1,
+		"base_cost": 130.0, "cost_growth": 1.0, "max_level": 1,
 		"base": 0.0, "per_level": 2.0, "mode": "add", "fmt": "%.1f m radius",
 	},
 	"shake": {
@@ -94,7 +94,31 @@ const DEFS := {
 		"base_cost": 250.0, "cost_growth": 1.0, "max_level": 1,
 		"base": 0.0, "per_level": 1.0, "mode": "add", "fmt": "%d",
 	},
-	# --- Critters (Bucket 5 fills this in) ---------------------------------------------------
+	# --- Critters: small Backyard helpers (Bucket 4b); big creatures hatch from the Egg -------
+	"nest": {
+		"name": "Mulchbug Nest", "desc": "Your first Mulchbug: it carries leaves to the bin on its own",
+		"branch": "critters", "kind": "key", "requires": [], "grid": Vector2(3.5, 0),
+		"base_cost": 75.0, "cost_growth": 1.0, "max_level": 1,
+		"base": 0.0, "per_level": 1.0, "mode": "add", "fmt": "%d Mulchbug",
+	},
+	"bugs": {
+		"name": "More Mulchbugs", "desc": "+1 Mulchbug", "branch": "critters", "kind": "small",
+		"requires": ["nest"], "grid": Vector2(3, 1),
+		"base_cost": 90.0, "cost_growth": 1.9, "max_level": 4,
+		"base": 1.0, "per_level": 1.0, "mode": "add", "fmt": "%d Mulchbugs",
+	},
+	"mandibles": {
+		"name": "Strong Mandibles", "desc": "Mulchbugs carry +1 leaf per trip", "branch": "critters",
+		"kind": "small", "requires": ["bugs"], "grid": Vector2(3, 2),
+		"base_cost": 150.0, "cost_growth": 2.0, "max_level": 4,
+		"base": 1.0, "per_level": 1.0, "mode": "add", "fmt": "%d leaves / trip",
+	},
+	"burrow": {
+		"name": "Wiggler Burrow", "desc": "+1 Wiggler: pulls nearby leaves underground, straight to the bin",
+		"branch": "critters", "kind": "small", "requires": ["nest"], "grid": Vector2(4, 1),
+		"base_cost": 120.0, "cost_growth": 2.0, "max_level": 4,
+		"base": 0.0, "per_level": 1.0, "mode": "add", "fmt": "%d Wigglers",
+	},
 	"egg": {
 		"name": "Mystery Egg", "desc": "Something is growing in the rich compost…", "branch": "critters",
 		"kind": "key", "requires": ["barrow", "worms"], "grid": Vector2(3.5, 3),
@@ -102,6 +126,18 @@ const DEFS := {
 		"base": 0.0, "per_level": 1.0, "mode": "add", "fmt": "%d",
 	},
 }
+
+## Critter tuning (live behaviour and the offline/simulation model share these).
+const MULCHBUG_SPEED := 1.8  # m/s (you start at 5)
+const MULCHBUG_PICK_TIME := 0.8  # s per leaf grabbed
+const MULCHBUG_SEEK_DISTANCE := 3.0  # m walked to the next leaf, on average
+const MULCHBUG_TRIP_DISTANCE := 18.0  # m yard -> bin -> yard, on average
+const WIGGLER_INTERVAL := 5.0  # s between pulls
+const WIGGLER_RADIUS := 3.5  # m
+const WIGGLER_UPTIME := 0.75  # share of pulls that find a leaf in range (model only)
+## Where leaves come from, for the stats page.
+const SOURCES := ["you", "mulchbug", "wiggler"]
+const SOURCE_NAMES := {"you": "You", "mulchbug": "Mulchbugs", "wiggler": "Wigglers"}
 
 ## Turn the Heap tuning.
 const STIR_MULTIPLIER := 3.0

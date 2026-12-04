@@ -15,6 +15,8 @@ var _falling := false
 var _fall_speed := 1.2
 var _sway_phase := 0.0
 var _collected := false
+## Set when a critter has chosen this leaf; the player can't take it (no double counting).
+var claimed := false
 
 
 static func _ensure_shared() -> void:
@@ -73,7 +75,7 @@ func _process(delta: float) -> void:
 
 
 func set_highlighted(on: bool) -> void:
-	if _collected:
+	if _collected or claimed:
 		return
 	_mesh_instance.material_overlay = _highlight if on else null
 	_mesh_instance.scale = Vector3.ONE * (1.3 if on else 1.0)
@@ -100,3 +102,19 @@ func is_collected() -> bool:
 
 func is_resting() -> bool:
 	return not _falling
+
+
+## True if a player or critter may still take this leaf.
+func is_available() -> bool:
+	return not _collected and not claimed and not _falling
+
+
+## Critters: shrink the leaf into `target` (a bug's back or a burrow), then free it.
+func absorb(target: Vector3, duration := 0.3) -> void:
+	_collected = true
+	collision_layer = 0
+	_mesh_instance.material_overlay = null
+	var tw := create_tween().set_parallel()
+	tw.tween_property(self, "global_position", target, duration)
+	tw.tween_property(self, "scale", Vector3.ONE * 0.1, duration)
+	tw.chain().tween_callback(queue_free)

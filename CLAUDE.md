@@ -22,8 +22,8 @@ Read `DECISIONS.md` (the source of truth), `docs/DESIGN_BRIEF.md` and `docs/ROAD
 
 ## Code layout
 - `scripts/core/`: pure logic, no scene dependencies (Economy, Upgrades = skill-tree nodes + tuning, NumberFormat, SaveGame: save format + offline maths, BalanceSim). Keep gameplay math here so it stays testable.
-- `scripts/world/`: yard objects (Leaf, LeafSpawner, Interactable base, CompostBin, UpgradeStand).
-- `scripts/ui/`: HUD, skill tree (Tab), away panel (all built in code).
+- `scripts/world/`: yard objects (Leaf, LeafSpawner, Interactable base, CompostBin, UpgradeStand, Critters manager, Mulchbug, WigglerBurrow).
+- `scripts/ui/`: HUD, Tab menu (skill_tree.gd + stats_page.gd, Q switches), away panel (all built in code).
 - `scripts/game.gd`: autoload `Game` (holds `economy`, `ui_open`; loads on start, autosaves, saves on quit).
 - Input actions in `project.godot`: move_* (WASD and arrow keys), jump, pick_up (left mouse), interact (E), open_tree (Tab), release_mouse (Esc).
 

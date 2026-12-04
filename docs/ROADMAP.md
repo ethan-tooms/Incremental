@@ -1,19 +1,21 @@
 # Roadmap — Buckets
 
 Each bucket goes: plan → build → **checkpoint** (Ethan reviews) → next bucket.
-Target dates assume D12 (complete before ~Jan 11, 2027).
+There's no fixed deadline (D12): we move on when a bucket is good, not when a date arrives.
 
-| # | Bucket | Output you can review | Target |
+| # | Bucket | Output you can review | Status |
 |---|---|---|---|
-| 0 | Design brief + decision log | These docs | Dec 4 |
-| 1 | Project setup | Empty Phaser game running in the browser; build scripts; repo | Dec 6 |
-| 2 | Core loop prototype (shapes only) | Walk, pick up leaves, dump in bin, earn Soil. *Is it fun?* | Dec 10 |
-| 3 | Economy foundation | Big-number handling, save/load, offline progress, first upgrades | Dec 13 |
-| 4 | Skill tree + spend-vs-save tuning | 3-branch tree; balance spreadsheet | Dec 17 |
-| 5 | Creatures + automation | First hatchable helpers; the active→idle shift | Dec 21 |
-| 6 | Zones + content to ending | Meadow, woodland, strange biome, finale; 3–4 h run | Dec 30 |
-| 7 | Art + audio pass | Free assets/custom pixel art, SFX, music | Jan 3 |
-| 8 | Steam build | Electron wrapper, achievements, cloud save, store assets | Jan 7 |
-| 9 | Playtest + polish + launch prep | itch.io/friends playtest, fixes, Coming Soon page | Jan 11 |
+| 0 | Design brief + decision log | These docs | ✅ Done |
+| 1 | Project setup | Phaser game window running in the browser; build/test scripts | 🔨 In review |
+| 2 | Core loop prototype (shapes only) | Walk, pick up leaves, dump in bin, earn Soil. *Is it fun?* | — |
+| 3 | Economy foundation | Big-number handling, save/load, offline progress, first upgrades | — |
+| 4 | Skill tree + spend-vs-save tuning | 3-branch tree; balance spreadsheet | — |
+| 5 | Creatures + automation | First hatchable helpers; the active→idle shift | — |
+| 6 | Zones + content to ending | Meadow, woodland, strange biomes, finale | — |
+| 7 | Art + audio pass | Art style decision; Blender-rendered sprites/CC0 assets, SFX, music | — |
+| 8 | Steam build | Electron wrapper, achievements, cloud save, store assets | — |
+| 9 | Playtest + polish + launch prep | Playtests, fixes, Coming Soon page, launch | — |
 
-**Parallel admin for Ethan (start early):** Steamworks account, $100 fee, tax/bank forms. The 30-day release clock starts at payment.
+Buckets 5–6 will probably repeat (more creatures, more zones) for as long as each round adds something new (D4).
+
+**Admin for Ethan, whenever you're ready:** Steamworks account, $100 fee, tax/bank forms. The 30-day release clock starts at payment.

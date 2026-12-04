@@ -1,6 +1,6 @@
 # Design Brief — *Compost* (working title)
 
-> Status: **DRAFT — awaiting sign-off (Bucket 0 checkpoint)**
+> Status: **Approved 2026-12-04** (with revisions: no length cap, no deadline)
 > Last updated: 2026-12-04
 
 ## 1. Why this project exists
@@ -22,7 +22,7 @@ You start out as a tiny gardener with a compost bin. You pick up fallen leaves a
 1. **Hands-on first, idle later.** The player controls a character who physically does the work. Automation is *earned*, and it takes over the boring parts, never the fun ones.
 2. **Spend now or save up?** At every stage the player chooses between cheap, small upgrades now and an expensive upgrade that changes the game.
 3. **Every unlock changes what you see.** New creatures, new zones, a bigger heap. Progress should *look* like progress, which matters for streams.
-4. **Short and complete.** About 3–4 hours to the ending, with no endless grind.
+4. **Complete, never padded.** Comfortably over 2 hours with no upper cap, but every hour must bring something new. There's a real ending, and no grind walls.
 
 ## 4. Core loop
 
@@ -42,7 +42,7 @@ Buy upgrades / hatch creatures  ←  Earn Soil (currency)  ←  Compost breaks d
 | 1 | Backyard | Leaves, rake, bigger bin | Fully active |
 | 2 | Meadow | First creatures hatch (gatherers) | Active plus first helpers |
 | 3 | Woodland | Logs and fungi, digger creatures, several bins | Managing helpers |
-| 4 | Strange biome(s) | Bioluminescent or alien matter, rare creatures | Mostly managing, big choices |
+| 4+ | Strange biome(s), as many as stay fun | Bioluminescent or alien matter, rare creatures | Mostly managing, big choices |
 | End | — | The ecosystem becomes self-sustaining (e.g. a "World Tree" finale) | Satisfying ending |
 
 **Skill tree:** three branches.
@@ -60,9 +60,9 @@ These are original creatures made for this game, collectible like Pokemon or Pal
 
 ## 7. Scope guardrails
 
-- Length: **3–4 hours** to the ending. It must be well over 2 hours. (Steam refunds anyone with under 2 hours of play, so a game that's done in 2 hours is easy to refund.)
+- Length: **no upper cap**, comfortably over 2 hours (Steam refunds anyone under 2 hours of play). Length comes from new content, never from slowing the player down.
 - Platform: **Steam (Windows)** first.
-- Budget: **$100 Steam fee only.** Use free or student tools and assets (GitHub Student Developer Pack, CC0 asset packs).
+- Budget: **$100 Steam fee only.** Use free or student tools and assets (Blender, GitHub Student Developer Pack, CC0 asset packs).
 - Roles: **You** direct, design, test and sign off. **Claude** writes the code, the docs and the balance math.
 
 ## 8. Out of scope (for v1)

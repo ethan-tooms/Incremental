@@ -131,7 +131,7 @@ func _walk_to(to: Vector3, stop: float, delta: float) -> bool:
 	if offset.length() <= stop:
 		return true
 	var dir := offset.normalized()
-	global_position += dir * minf(Upgrades.MULCHBUG_SPEED * delta, offset.length())
+	global_position += dir * minf(Game.economy.mulchbug_speed() * delta, offset.length())
 	look_at(global_position + dir, Vector3.UP)
 	_bob += delta * 18.0
 	global_position.y = BODY_Y + absf(sin(_bob)) * 0.02  # little scuttle

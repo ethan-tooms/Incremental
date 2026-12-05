@@ -21,11 +21,11 @@ Read `DECISIONS.md` (the source of truth), `docs/DESIGN_BRIEF.md` and `docs/ROAD
 - Add tests (`tests/test_*.gd`, extending `res://tests/test_case.gd`) for all pure logic. Extend `--smoke` in `scripts/main.gd` for new gameplay flows.
 
 ## Code layout
-- `scripts/core/`: pure logic, no scene dependencies (Economy, Upgrades = skill-tree nodes + tuning, Creatures = species stats + levels, NumberFormat, SaveGame: save format + offline maths, BalanceSim). Keep gameplay math here so it stays testable.
-- `scripts/world/`: yard objects (Leaf, LeafSpawner, Interactable base, CompostBin, UpgradeStand, Critters manager, Mulchbug, WigglerBurrow, Meadow (fences, Garden Gate, Meadow ground), GrassPatch, CompostChute, Mossback creature).
-- `scripts/ui/`: HUD, Tab menu (skill_tree.gd + stats_page.gd + creatures_page.gd, Q cycles pages), away panel (all built in code). The tree is a pannable, zoomable canvas: node positions come from `Upgrades.DEFS[id].grid`; drag/WASD pans, wheel zooms, Home fits all, "Jump to" buttons centre a branch.
+- `scripts/core/`: pure logic, no scene dependencies (Economy, Upgrades = skill-tree nodes + tuning, Creatures = species stats + levels, Garden = ground grid of 9 sectors, seeds, water, growth, NumberFormat, SaveGame: save format + offline maths, BalanceSim). Keep gameplay math here so it stays testable.
+- `scripts/world/`: yard objects (Leaf, LeafSpawner, Interactable base, CompostBin, UpgradeStand, Critters manager, Mulchbug, WigglerBurrow, Meadow (fences, Garden Gate, Meadow ground), GrassPatch, CompostChute, Mossback creature, garden_world (painted ground, sector signs, landmarks, Potting Bench, rain barrel), garden_tool (seed bag / watering can), held_tool (first-person tool model)).
+- `scripts/ui/`: HUD, Tab menu (skill_tree.gd + stats_page.gd + creatures_page.gd + map_page.gd, Q cycles pages), hotbar.gd (tool slots), away panel (all built in code). The tree is a pannable, zoomable canvas: node positions come from `Upgrades.DEFS[id].grid`; drag/WASD pans, wheel zooms, Home fits all, "Jump to" buttons centre a branch.
 - `scripts/game.gd`: autoload `Game` (holds `economy`, `ui_open`; loads on start, autosaves, saves on quit).
-- Input actions in `project.godot`: move_* (WASD and arrow keys), jump, pick_up (left mouse), interact (E), open_tree (Tab), release_mouse (Esc).
+- Input actions in `project.godot`: move_* (WASD and arrow keys), jump, pick_up (left mouse: uses the hotbar tool), tool_1/2/3 (hotbar keys), tool_next/prev (mouse wheel), interact (E), open_tree (Tab), release_mouse (Esc).
 
 ## Skills
 Game-dev skills are installed in `.claude/skills/` (from gamedev-skills/awesome-gamedev-agent-skills; see `SOURCE.md` there). **Use them**: before working in an area, load the matching skill. Examples: `save-systems` for saving and offline progress, `godot-3d-essentials`/`godot-physics` for world work, `game-feel` for feel and polish, `game-ui-ux`/`godot-ui-control` for menus, `godot-gdscript-headless-testing` for tests, `steam-publish`/`godot-export` for shipping, `create-game-assets` for the Blender pipeline. Where a skill conflicts with `DECISIONS.md` or Ethan's rules above, those win.

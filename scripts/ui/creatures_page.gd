@@ -30,7 +30,7 @@ func refresh() -> void:
 		if e.levels.egg == 0:
 			_empty.text = "No creatures yet. Rich compost is said to hatch strange things…"
 		elif not e.meadow_open():
-			_empty.text = "The Mystery Egg sits by the bin, warm and wobbling. Open the Garden Gate: it will hatch when you first step into the Meadow."
+			_empty.text = "The Mystery Egg sits by the bin, warm and wobbling. Grow the Backyard to 100% to open the Meadow: it will hatch when you first step in."
 		else:
 			_empty.text = "The Mystery Egg is ready. Step into the Meadow and it will hatch!"
 	if _card_count != e.creatures.size():

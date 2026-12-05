@@ -13,9 +13,9 @@ There's no fixed deadline (D12): we move on when a bucket is good, not when a da
 | 4b | Backyard critters + stats screen | Mulchbugs and Wigglers (small helpers), "what earns the most" stats page | ✅ Done |
 | 5a | Garden Gate + Meadow + pannable tree | Gate after the Egg opens the Meadow (grass clippings, new tree section); tree pans and zooms | ✅ |
 | 5b | Creatures core | Egg hatches Mossback in the Meadow; hand-over hauling, levels 1–5, Creatures page (party size, Den, Helpful Paws moved to 5e, D47) | ✅ |
-| 5c | Growth core (D48, D50) | Backyard sectors with plots; seeds from the Potting Bench; plant with compost, water from the rain barrel; plants grow in stages; Growth %; sector rewards; at 100% the fence comes down and the Meadow ring opens (replaces the paid Garden Gate) | — |
+| 5c | Growth core (D48, D50, D54) | The Backyard ground is a grid of 9 open sectors; buy seed bags at the Potting Bench, sow the ground with the seed bag and water it with the can (hotbar: 1 Hands, 2 Seed bag, 3 Watering can); squares grow green; each sector shows its %, pays a bonus, gives a perk and a landmark when grown; Map page; at 100% the Meadow opens (replaces the paid Garden Gate) | ✅ |
 | 5d | Loop variety (D49) | Random yard events, finds in leaf piles + collection book, gathering streaks | — |
-| 5e | Ecosystem + eggs & nests | Wildlife arrives as sectors grow; compost lays eggs; nests from gathered matter; Puffwing + Emberbug; active skills (1/2/3); party size, Den, Helpful Paws | — |
+| 5e | Ecosystem + eggs & nests | Wildlife arrives as sectors grow; compost lays eggs; nests from gathered matter; Puffwing + Emberbug; active skills (keys to settle: 1/2/3 now belong to the hotbar, D56); party size, Den, Helpful Paws | — |
 | 6 | Rings + content to ending | Meadow, Woodland, strange biomes, finale. Each ring: grow it to 100% → the next ring of bare land opens + new tree section (D48, D50) | — |
 | 7 | Art + audio pass | Art style decision; low-poly Blender models/CC0 3D assets, SFX, music | — |
 | 8 | Steam build | Windows export, GodotSteam (achievements, cloud save), store assets | — |

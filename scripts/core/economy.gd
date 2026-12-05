@@ -40,6 +40,11 @@ var queued_clippings := 0.0
 var _arrived_this_tick := 0
 ## Hatched creatures, plain data from Creatures.make() (saved). Empty until the Egg hatches.
 var creatures: Array[Dictionary] = []
+## The Backyard's ground squares, seeds and water (Bucket 5c, D54). Saved.
+var garden := Garden.new()
+## Soil earned from squares and sectors finishing (not part of Soil/sec). Not saved.
+var garden_bonus_total := 0.0
+const LAWN_PATCHES := 2
 
 
 func _init() -> void:
@@ -80,8 +85,8 @@ func critter_rate(source: String) -> float:
 			if n == 0:
 				return 0.0
 			var c := mulchbug_carry()
-			var cycle := c * (Upgrades.MULCHBUG_SEEK_DISTANCE / Upgrades.MULCHBUG_SPEED + Upgrades.MULCHBUG_PICK_TIME) \
-				+ Upgrades.MULCHBUG_TRIP_DISTANCE / Upgrades.MULCHBUG_SPEED
+			var cycle := c * (Upgrades.MULCHBUG_SEEK_DISTANCE / mulchbug_speed() + Upgrades.MULCHBUG_PICK_TIME) \
+				+ Upgrades.MULCHBUG_TRIP_DISTANCE / mulchbug_speed()
 			return n * c / cycle
 		"wiggler":
 			return wiggler_count() * Upgrades.WIGGLER_UPTIME / Upgrades.WIGGLER_INTERVAL
@@ -90,6 +95,8 @@ func critter_rate(source: String) -> float:
 
 func carry_capacity() -> int:
 	var base := int(Upgrades.value("carry", levels.carry)) + int(Upgrades.value("deep_pockets", levels.deep_pockets))
+	if garden.is_complete("veggie"):
+		base += 5  # Veggie Patch perk
 	return base * int(Upgrades.value("barrow", levels.barrow))
 
 
@@ -98,16 +105,22 @@ func reach() -> float:
 
 
 func walk_speed() -> float:
-	return Upgrades.value("speed", levels.speed)
+	return Upgrades.value("speed", levels.speed) * (1.08 if garden.is_complete("bramble") else 1.0)  # Bramble Edge perk
 
 
 ## Seconds between new leaves falling.
 func spawn_interval() -> float:
-	return Upgrades.value("shake", levels.shake)
+	var t := Upgrades.value("shake", levels.shake)
+	return t * 0.75 if garden.is_complete("oak") else t  # Old Oak perk
 
 
 func max_leaves() -> int:
-	return Upgrades.BASE_MAX_LEAVES + Upgrades.MAX_LEAVES_PER_SHAKE * levels.shake
+	return Upgrades.BASE_MAX_LEAVES + Upgrades.MAX_LEAVES_PER_SHAKE * levels.shake + (20 if garden.is_complete("oak") else 0)
+
+
+## Mulchbug walking speed (m/s); the Hedge Line perk makes them faster.
+func mulchbug_speed() -> float:
+	return Upgrades.MULCHBUG_SPEED * (1.3 if garden.is_complete("hedge") else 1.0)
 
 
 ## 0 = no rake yet (single-leaf pickup).
@@ -116,7 +129,7 @@ func rake_radius() -> float:
 
 
 func rot_time() -> float:
-	return Upgrades.value("rot", levels.rot)
+	return Upgrades.value("rot", levels.rot) * (0.9 if garden.is_complete("herbs") else 1.0)  # Herb Corner perk
 
 
 func bin_slots() -> int:
@@ -125,12 +138,23 @@ func bin_slots() -> int:
 
 # --- Meadow ----------------------------------------------------------------------------------
 
+## The Meadow opens when the Backyard is 100% grown (D48; replaced the paid Garden Gate).
 func meadow_open() -> bool:
-	return levels.gate > 0
+	return garden.growth("backyard") >= 1.0
 
 
 func grass_patches() -> int:
 	return int(Upgrades.value("patches", levels.patches)) if meadow_open() else 0
+
+
+## Grass patches on the finished Lawn (Lawn perk).
+func lawn_patches() -> int:
+	return LAWN_PATCHES if garden.is_complete("lawn") else 0
+
+
+## Every patch that grows clippings, Meadow and Lawn.
+func clipping_patches() -> int:
+	return grass_patches() + lawn_patches()
 
 
 ## Seconds for one clipping to grow back at one patch.
@@ -145,7 +169,10 @@ func clipping_mult() -> float:
 
 ## Soil earned per finished leaf.
 func leaf_value() -> float:
-	return Upgrades.value("yield", levels.yield) * Upgrades.value("worms", levels.worms)
+	var v := Upgrades.value("yield", levels.yield) * Upgrades.value("worms", levels.worms)
+	if garden.is_complete("flower"):
+		v *= 1.1  # Flower Patch perk
+	return v
 
 
 # --- Turn the Heap ---------------------------------------------------------------------------
@@ -242,6 +269,10 @@ func tick(delta: float, quiet := false) -> float:
 		if earned > 0:
 			add_soil(earned)
 			queue_changed.emit(queued)
+	var grown_bonus := garden.tick(delta)
+	if grown_bonus > 0.0:
+		garden_bonus_total += grown_bonus
+		add_soil(grown_bonus)
 	if not quiet and delta > 0.0:
 		var k := 1.0 - exp(-delta / RATE_SMOOTHING_SECONDS)
 		soil_per_sec += (earned / delta - soil_per_sec) * k
@@ -319,6 +350,8 @@ func upgrade_cost(id: String) -> float:
 
 ## True once every node this one requires has at least one level.
 func is_unlocked(id: String) -> bool:
+	if Upgrades.DEFS[id].branch == "meadow" and not meadow_open():
+		return false
 	for req in Upgrades.DEFS[id].requires:
 		if levels[req] < 1:
 			return false
@@ -346,7 +379,46 @@ func buy(id: String) -> bool:
 	upgrade_bought.emit(id, levels[id])
 	if id == "carry" or id == "barrow":
 		carry_changed.emit(carried, carry_capacity())
+	_sync_garden()
 	return true
+
+
+# --- Garden (Bucket 5c) ---------------------------------------------------------------------
+
+## Hands the Garden branch values to the garden.
+func _sync_garden() -> void:
+	garden.water_capacity_value = int(Upgrades.value("can", levels.can))
+	garden.brush_radius = Upgrades.value("spread", levels.spread)
+	garden.growth_speed = Upgrades.value("thumb", levels.thumb)
+	garden.bag_discount = Upgrades.value("bundles", levels.bundles) * (0.9 if garden.is_complete("bin_yard") else 1.0)
+	garden.sprinkler = levels.sprinkler > 0
+
+
+## Price of the next seed bag (Garden.BAG_SIZE seeds) at the Potting Bench.
+func bag_cost() -> float:
+	_sync_garden()
+	return garden.bag_cost()
+
+
+func buy_bag() -> bool:
+	var cost := bag_cost()
+	if soil < cost:
+		return false
+	soil -= cost
+	garden.seeds += Garden.BAG_SIZE
+	garden.bags_bought += 1
+	soil_changed.emit(soil)
+	return true
+
+
+## Sows bare squares in a circle around `at` (the seed bag), at most `limit` of them.
+func sow_at(at: Vector3, limit: int) -> int:
+	return garden.sow(Garden.cells_in_circle(at, garden.brush_radius), limit)
+
+
+## Waters sown squares in a circle around `at` (the watering can), at most `limit` of them.
+func water_at(at: Vector3, limit: int) -> int:
+	return garden.water_cells(Garden.cells_in_circle(at, garden.brush_radius), limit)
 
 
 # --- Creatures (Bucket 5b) --------------------------------------------------------------------
@@ -422,6 +494,7 @@ func to_dict() -> Dictionary:
 		"queued_clippings": queued_clippings,
 		"stats": stats.duplicate(true),
 		"creatures": creatures.duplicate(true),
+		"garden": garden.to_dict(),
 	}
 
 
@@ -464,6 +537,10 @@ func from_dict(d: Dictionary) -> void:
 	stats.leaves_composted = maxi(_int(st.get("leaves_composted", 0)), 0)
 	stats.stirs = maxi(_int(st.get("stirs", 0)), 0)
 	stats.play_time = maxf(_num(st.get("play_time", 0.0)), 0.0)
+	_sync_garden()
+	garden.from_dict(d.get("garden", {}) if d.get("garden") is Dictionary else {})
+	if _int(lv.get("gate", 0)) > 0 and not d.get("garden") is Dictionary:
+		garden.grow_all("backyard")  # bought the old Garden Gate: the Meadow stays open
 	# Creatures (added in Bucket 5b). A load a creature was carrying is delivered on load.
 	creatures.clear()
 	var saved_creatures: Variant = d.get("creatures", [])

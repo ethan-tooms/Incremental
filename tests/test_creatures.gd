@@ -5,18 +5,18 @@ extends "res://tests/test_case.gd"
 func _hatched_economy() -> Economy:
 	var e := Economy.new()
 	e.levels.egg = 1
-	e.levels.gate = 1
+	e.garden.grow_all("backyard")
 	e.hatch("mossback")
 	return e
 
 
-func test_egg_hatches_once_after_the_gate() -> void:
+func test_egg_hatches_once_the_meadow_opens() -> void:
 	var e := Economy.new()
 	assert_true(not e.egg_ready_to_hatch(), "no egg at start")
 	e.levels.egg = 1
 	assert_true(not e.egg_ready_to_hatch(), "egg waits for the Meadow")
-	e.levels.gate = 1
-	assert_true(e.egg_ready_to_hatch(), "egg ready once the gate is open")
+	e.garden.grow_all("backyard")
+	assert_true(e.egg_ready_to_hatch(), "egg ready once the Meadow is open")
 	e.hatch("mossback")
 	assert_true(not e.egg_ready_to_hatch(), "the egg hatches only once")
 	assert_eq(e.creatures[0].level, 1, "starts at level 1")

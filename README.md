@@ -25,7 +25,7 @@ Engine: **Godot 4.7.2** (free). The Windows build lives in `tools/godot/`, which
   tools/godot/Godot_v4.7.2-stable_win64_console.exe --path . -- --smoke
   ```
 
-Controls: WASD or the arrow keys to move, mouse to look, Space to jump, left-click a leaf to pick it up, E to use the bin or the upgrade stand, Esc to free the mouse.
+Controls: WASD or the arrow keys to move, mouse to look, Space to jump, 1/2/3 or the mouse wheel to pick a tool (Hands, Seed bag, Watering can), left-click to use it (pick up a leaf, sow, water), E to use the bin or the upgrade stand, Esc to free the mouse.
 
 ## Layout
 

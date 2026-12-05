@@ -31,7 +31,7 @@ A **3D, first-person** incremental game. You start out as a gardener with a comp
 ```
 Pick up leaves & clippings → Dump in the compost bin → Compost rots into Soil (currency)
         ↑                                                         ↓
-Plants drop more matter ← Plants grow (water them) ← Buy seeds & plant them with compost
+Plants drop more matter ← Ground grows green ← Buy seed, sow the ground, then water it
                                     ↓
            Sectors complete → Soil bonus + wildlife → 100% Growth opens the next ring
 ```
@@ -45,8 +45,11 @@ then the Woodland…) becomes the next ring to restore. Old rings keep living an
 
 ## 5. Progression sketch (to be refined during buckets)
 
-Each ring is restored sector by sector (e.g. flower bed, lawn, hedge). Finishing a sector pays
-a Soil bonus, gives a lasting bonus and brings wildlife.
+Each ring's ground is split into **sectors** that are all open from the start (D54), like the
+map in Moon Sweepers. You turn bare ground green square by square (sow, then water), so each
+sector shows a percentage. Finishing a sector pays a Soil bonus, gives a lasting perk, raises a
+landmark (an oak, a hedge, a pond) and later brings wildlife. Where those games give you
+vehicles to cover more ground, Compost gives you **creatures** (Bucket 5e and later).
 
 | Stage | Ring | New things | Feel |
 |---|---|---|---|

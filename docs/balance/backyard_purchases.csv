@@ -6,140 +6,231 @@ minute,time,node,level,cost,soil_per_sec
 2.61,2m 36s,Long Arms,2,20,0.50
 3.28,3m 16s,Hot Heap,1,20,0.50
 5.40,5m 24s,Mulchbug Nest,1,75,0.60
-6.25,6m 15s,Bigger Pockets,4,30,0.60
-7.10,7m 06s,Quick Feet,1,30,0.60
-7.98,7m 59s,Long Arms,3,31,0.60
-8.95,8m 56s,Hot Heap,2,34,0.60
-9.91,9m 54s,Rich Soil,1,40,0.70
-12.01,12m 00s,Rake,1,130,1.05
-12.75,12m 45s,Bigger Pockets,5,47,1.05
-13.53,13m 31s,Quick Feet,2,48,1.05
-14.34,14m 20s,Long Arms,4,50,1.05
-15.26,15m 15s,Hot Heap,3,58,1.05
-16.14,16m 08s,Rich Soil,2,64,1.25
-16.88,16m 52s,Bigger Pockets,6,72,1.67
-17.68,17m 40s,Quick Feet,3,77,1.67
-18.47,18m 28s,Long Arms,5,79,1.67
-19.29,19m 17s,Shake the Trees,1,80,1.67
-20.11,20m 06s,Extra Bin Slot,1,80,1.67
-21.40,21m 24s,Turn the Heap,1,250,3.33
-21.57,21m 34s,More Mulchbugs,1,90,5.20
-22.03,22m 01s,Hot Heap,4,99,4.13
-22.35,22m 21s,Rich Soil,3,103,4.60
-22.53,22m 31s,Bigger Pockets,7,111,7.15
-22.95,22m 57s,Wiggler Burrow,1,120,5.00
-23.11,23m 06s,Quick Feet,4,123,7.50
-23.48,23m 29s,Long Arms,6,126,7.83
-23.75,23m 45s,Shake the Trees,2,132,6.67
-24.19,24m 11s,Strong Mandibles,1,150,7.50
-24.47,24m 28s,Rich Soil,4,164,7.17
-24.94,24m 56s,Hot Heap,5,168,7.23
-26.41,26m 24s,Wheelbarrow,1,850,5.30
-27.02,27m 01s,More Mulchbugs,2,171,3.60
-27.27,27m 16s,Bigger Pockets,8,172,8.70
-27.97,27m 58s,Quick Feet,5,197,5.50
-28.47,28m 28s,Wider Rake,1,200,6.90
-28.82,28m 49s,Long Arms,7,202,7.70
-29.38,29m 22s,Shake the Trees,3,218,4.80
-29.78,29m 47s,Wiggler Burrow,2,240,9.30
-30.36,30m 21s,Rich Soil,5,263,5.70
-30.69,30m 41s,Bigger Pockets,9,267,11.40
-31.22,31m 13s,Extra Bin Slot,2,280,8.05
-31.56,31m 33s,Hot Heap,6,284,11.90
-32.07,32m 04s,Strong Mandibles,2,300,11.32
-32.49,32m 29s,Quick Feet,6,315,10.62
-32.97,32m 58s,Long Arms,8,323,10.97
-33.44,33m 26s,More Mulchbugs,3,325,11.67
-34.02,34m 01s,Shake the Trees,4,360,10.97
-35.95,35m 57s,Worm Bin,1,1400,11.67
-36.22,36m 13s,Wider Rake,2,360,17.38
-36.42,36m 25s,Bigger Pockets,10,414,27.07
-36.76,36m 45s,Rich Soil,6,420,25.90
-37.01,37m 00s,Wiggler Burrow,3,480,23.43
-37.23,37m 13s,Hot Heap,7,483,34.10
-37.51,37m 30s,Quick Feet,7,504,33.07
-37.74,37m 44s,Long Arms,9,516,29.87
-38.10,38m 05s,Shake the Trees,5,593,30.40
-38.40,38m 24s,Strong Mandibles,3,600,31.47
-38.70,38m 42s,More Mulchbugs,4,618,25.87
-38.94,38m 56s,Bigger Pockets,11,641,38.93
-39.30,39m 18s,Wider Rake,3,648,35.47
-39.60,39m 36s,Rich Soil,7,672,32.00
-39.80,39m 48s,Quick Feet,8,806,49.40
-40.24,40m 14s,Hot Heap,8,821,42.60
-40.53,40m 32s,Long Arms,10,825,45.30
-40.94,40m 56s,Wiggler Burrow,4,960,40.50
-41.32,41m 19s,Shake the Trees,6,979,40.20
-41.66,41m 39s,Extra Bin Slot,3,980,47.10
-42.09,42m 05s,Bigger Pockets,12,993,35.10
-42.38,42m 22s,Rich Soil,8,1074,52.20
-42.91,42m 54s,Wider Rake,4,1167,36.00
-43.16,43m 09s,Strong Mandibles,4,1200,63.33
-43.66,43m 39s,Quick Feet,9,1289,45.33
-44.02,44m 01s,Hot Heap,9,1396,60.00
-44.55,44m 33s,Bigger Pockets,13,1539,46.00
-45.11,45m 06s,Shake the Trees,7,1615,43.33
-45.65,45m 39s,Rich Soil,9,1718,52.67
-46.19,46m 11s,Quick Feet,10,2062,48.40
-47.90,47m 53s,Mystery Egg,1,7000,76.63
-48.48,48m 28s,Wider Rake,5,2100,59.03
-49.10,49m 05s,Hot Heap,10,2372,68.93
-49.65,49m 39s,Bigger Pockets,14,2385,67.10
-50.38,50m 23s,Shake the Trees,8,2664,62.70
-51.05,51m 03s,Rich Soil,10,2749,68.57
-51.80,51m 47s,Bigger Pockets,15,3697,85.60
-52.55,52m 32s,Wider Rake,6,3780,84.80
-53.37,53m 22s,Hot Heap,11,4032,86.00
-54.26,54m 15s,Shake the Trees,9,4396,78.40
-55.10,55m 05s,Rich Soil,11,4399,90.00
-56.02,56m 01s,Bigger Pockets,16,5729,104.00
-57.15,57m 09s,Hot Heap,12,6855,107.03
-58.30,58m 18s,Rich Soil,12,7037,110.93
-59.46,59m 27s,Shake the Trees,10,7252,97.53
-60.70,1h 00m,Bigger Pockets,17,8880,122.27
-63.30,1h 03m,Garden Gate,1,20000,129.73
-64.20,1h 04m,Garden Shears,1,6000,105.84
-64.83,1h 04m,Deep Pockets,1,6000,115.25
-65.98,1h 05m,Sweet Clippings,1,8000,68.06
-66.83,1h 06m,Deep Pockets,2,9000,178.73
-67.90,1h 07m,Garden Shears,2,9600,125.94
-69.04,1h 09m,Wild Patches,1,10000,191.80
-69.88,1h 09m,Rich Soil,13,11259,191.80
-71.88,1h 11m,Compost Chute,1,30000,204.84
-72.69,1h 12m,Hot Heap,13,11653,183.77
-73.54,1h 13m,Sweet Clippings,2,12800,228.76
-74.37,1h 14m,Deep Pockets,3,13500,291.10
-75.28,1h 15m,Bigger Pockets,18,13764,190.75
-76.24,1h 16m,Roomier Heap,1,15000,186.24
-77.17,1h 17m,Garden Shears,3,15361,205.15
-78.34,1h 18m,Rich Soil,14,18015,278.38
-79.17,1h 19m,Hot Heap,14,19810,409.03
-80.17,1h 20m,Deep Pockets,4,20250,275.20
-81.32,1h 21m,Sweet Clippings,3,20481,389.18
-82.22,1h 22m,Bigger Pockets,19,21334,347.08
-83.15,1h 23m,Wild Patches,2,22000,382.09
-84.21,1h 24m,Garden Shears,4,24577,453.01
-85.25,1h 25m,Rich Soil,15,28824,335.56
-86.81,1h 26m,Deep Pockets,5,30375,304.42
-88.29,1h 28m,Sweet Clippings,4,32769,293.14
-89.52,1h 29m,Bigger Pockets,20,33067,426.15
-90.95,1h 30m,Hot Heap,15,33676,327.42
-92.21,1h 32m,Roomier Heap,2,34500,488.47
-93.95,1h 33m,Garden Shears,5,39322,326.18
-95.75,1h 35m,Deep Pockets,6,45563,351.93
-97.66,1h 37m,Rich Soil,16,46117,380.23
-99.58,1h 39m,Wild Patches,3,48401,411.19
-101.04,1h 41m,Sweet Clippings,5,52429,484.75
-102.33,1h 42m,Garden Shears,6,62915,1047.52
-103.63,1h 43m,Deep Pockets,7,68344,1119.32
-104.91,1h 44m,Rich Soil,17,73787,1032.09
-106.49,1h 46m,Roomier Heap,3,79350,873.96
-108.12,1h 48m,Sweet Clippings,6,83887,803.03
-109.79,1h 49m,Garden Shears,7,100664,1111.23
-111.42,1h 51m,Deep Pockets,8,102516,1436.54
-113.35,1h 53m,Rich Soil,18,118060,1200.60
-115.48,1h 55m,Sweet Clippings,7,134218,1007.14
-117.71,1h 57m,Garden Shears,8,161062,1279.84
-120.18,2h 00m,Roomier Heap,4,182505,778.33
-122.57,2h 02m,Rich Soil,19,188895,1222.00
-125.36,2h 05m,Sweet Clippings,8,214749,1429.14
+6.82,6m 49s,Seed bag,1,50,0.60
+7.45,7m 26s,Bigger Pockets,4,30,0.60
+7.45,7m 27s,Quick Feet,1,30,0.60
+8.27,8m 16s,Long Arms,3,31,0.60
+9.80,9m 47s,Seed bag,2,53,0.60
+10.55,10m 32s,Hot Heap,2,34,0.60
+11.14,11m 08s,Seed bag,3,57,0.70
+13.30,13m 18s,Rake,1,130,0.70
+14.78,14m 46s,Seed bag,4,61,0.70
+15.40,15m 24s,Seed bag,5,65,0.70
+15.93,15m 56s,Rich Soil,1,40,0.70
+16.70,16m 42s,Seed bag,6,70,1.05
+17.29,17m 17s,Seed bag,7,75,1.05
+17.82,17m 49s,Bigger Pockets,5,47,1.05
+18.15,18m 08s,Quick Feet,2,48,1.05
+19.45,19m 26s,Seed bag,8,80,1.05
+20.06,20m 03s,Long Arms,4,50,1.05
+20.06,20m 03s,Seed bag,9,85,1.05
+20.07,20m 04s,Seed bag,10,91,1.00
+20.07,20m 04s,Hot Heap,3,58,1.00
+20.07,20m 04s,Seed bag,11,98,1.05
+20.08,20m 04s,Bigger Watering Can,1,60,1.05
+20.66,20m 39s,Seed bag,12,105,1.32
+20.66,20m 39s,Rich Soil,2,64,1.32
+21.20,21m 11s,Seed bag,13,112,1.76
+21.69,21m 41s,Bigger Pockets,6,72,1.83
+22.45,22m 27s,Seed bag,14,120,1.83
+23.02,23m 01s,Quick Feet,3,77,1.83
+23.98,23m 59s,Seed bag,15,128,1.83
+24.69,24m 41s,Long Arms,5,79,1.76
+24.69,24m 41s,Shake the Trees,1,80,1.76
+24.70,24m 41s,Extra Bin Slot,1,80,1.76
+24.70,24m 42s,Turn the Heap,1,250,1.83
+24.70,24m 42s,Seed bag,16,137,1.83
+24.88,24m 52s,Seed bag,17,147,3.81
+25.07,25m 04s,More Mulchbugs,1,90,6.09
+25.56,25m 33s,Seed bag,18,157,4.11
+25.66,25m 39s,Hot Heap,4,99,5.57
+26.09,26m 05s,Seed bag,19,168,6.89
+26.31,26m 18s,Rich Soil,3,103,4.69
+27.96,27m 57s,Wheelbarrow,1,850,7.15
+28.44,28m 26s,Seed bag,20,180,6.33
+29.00,28m 59s,Bigger Pockets,7,111,3.58
+29.33,29m 19s,Bigger Watering Can,2,114,4.40
+30.06,30m 03s,Seed bag,21,193,5.04
+30.52,30m 31s,Wiggler Burrow,1,120,5.04
+30.92,30m 55s,Wider Spread,1,120,4.13
+31.09,31m 05s,Quick Feet,4,123,6.05
+31.76,31m 45s,Seed bag,22,207,6.60
+32.29,32m 17s,Long Arms,6,126,3.12
+32.58,32m 34s,Shake the Trees,2,132,4.40
+32.58,32m 34s,Seed bag,23,221,4.31
+32.58,32m 35s,Seed bag,24,237,4.31
+32.59,32m 35s,Strong Mandibles,1,150,4.22
+32.59,32m 35s,Green Thumb,1,150,4.22
+33.04,33m 02s,Seed bag,25,253,4.58
+33.83,33m 50s,Seed bag,26,271,5.87
+34.37,34m 22s,Rich Soil,4,164,4.13
+34.70,34m 41s,Hot Heap,5,168,5.87
+34.97,34m 58s,More Mulchbugs,2,171,8.80
+35.55,35m 32s,Bigger Pockets,8,172,4.40
+35.96,35m 57s,Seed bag,27,290,11.22
+36.80,36m 47s,Seed bag,28,310,7.70
+37.06,37m 03s,Quick Feet,5,197,10.34
+38.04,38m 02s,Seed bag,29,332,8.03
+38.42,38m 25s,Wider Rake,1,200,8.36
+38.90,38m 54s,Long Arms,7,202,6.82
+39.13,39m 07s,Worm Bin,1,1400,9.46
+39.54,39m 32s,Seed bag,30,320,14.08
+39.85,39m 51s,Seed bag,31,342,15.40
+39.93,39m 55s,Bigger Watering Can,3,217,22.22
+40.27,40m 16s,Shake the Trees,3,218,18.04
+40.65,40m 39s,Seed bag,32,366,12.10
+40.82,40m 49s,Wider Spread,2,222,16.94
+41.23,41m 14s,Seed bag,33,392,16.06
+41.48,41m 28s,Wiggler Burrow,2,240,9.24
+41.79,41m 47s,Seed bag,34,419,18.70
+41.89,41m 53s,Rich Soil,5,263,23.98
+42.28,42m 17s,Bigger Pockets,9,267,18.66
+42.60,42m 36s,Seed bag,35,449,20.79
+42.67,42m 40s,Green Thumb,2,270,26.69
+43.00,42m 59s,Extra Bin Slot,2,280,23.61
+43.17,43m 10s,Hot Heap,6,284,19.76
+43.45,43m 27s,Seed bag,36,480,26.44
+43.60,43m 35s,Strong Mandibles,2,300,28.75
+44.01,44m 00s,Seed bag,37,514,17.97
+44.95,44m 57s,Sprinkler,1,3000,16.43
+45.31,45m 18s,Quick Feet,6,315,21.30
+45.33,45m 19s,Long Arms,8,323,31.28
+45.35,45m 20s,More Mulchbugs,3,325,41.71
+45.38,45m 22s,Seed bag,38,550,56.82
+45.86,45m 51s,Seed bag,39,588,27.27
+46.24,46m 14s,Shake the Trees,4,360,18.99
+46.31,46m 18s,Wider Rake,2,360,26.58
+46.35,46m 21s,Seed bag,40,629,45.68
+46.45,46m 26s,Seed Bundles,1,400,51.59
+46.90,46m 54s,Seed bag,41,619,20.53
+47.29,47m 17s,Seed bag,42,663,27.92
+47.32,47m 19s,Wider Spread,3,411,41.86
+47.34,47m 20s,Bigger Watering Can,4,412,53.51
+47.72,47m 43s,Bigger Pockets,10,414,55.70
+47.91,47m 54s,Rich Soil,6,420,22.07
+48.31,48m 18s,Seed bag,43,709,29.34
+48.35,48m 21s,Seed bag,44,759,52.19
+48.53,48m 32s,Wiggler Burrow,3,480,61.60
+48.79,48m 47s,Hot Heap,7,483,70.72
+49.11,49m 06s,Green Thumb,3,487,26.69
+49.11,49m 06s,Seed bag,45,812,27.28
+49.12,49m 07s,Quick Feet,7,504,26.99
+49.12,49m 07s,Long Arms,9,516,26.40
+49.27,49m 16s,Seed bag,46,869,21.67
+49.31,49m 18s,Seed bag,47,930,51.24
+49.33,49m 20s,Shake the Trees,5,593,67.17
+49.89,49m 53s,Seed bag,48,995,28.75
+50.30,50m 18s,Strong Mandibles,3,600,26.16
+50.33,50m 19s,More Mulchbugs,4,618,44.30
+50.82,50m 49s,Seed bag,49,1065,58.08
+50.88,50m 53s,Bigger Pockets,11,641,28.16
+51.30,51m 18s,Wider Rake,3,648,29.50
+51.33,51m 20s,Rich Soil,7,672,49.67
+51.85,51m 50s,Seed bag,50,1139,53.28
+52.00,52m 00s,Seed bag,51,1219,38.28
+52.29,52m 17s,Wider Spread,4,760,44.35
+52.32,52m 19s,Bigger Watering Can,5,782,66.69
+53.29,53m 17s,Mystery Egg,1,7000,56.85
+53.53,53m 31s,Seed bag,52,1304,82.83
+53.79,53m 47s,Seed Bundles,2,800,69.87
+54.16,54m 09s,Seed bag,53,1284,56.39
+54.20,54m 11s,Quick Feet,8,806,82.46
+54.53,54m 32s,Hot Heap,8,821,88.44
+55.12,55m 07s,Seed bag,54,1374,35.63
+55.14,55m 08s,Long Arms,10,825,58.21
+55.22,55m 13s,Green Thumb,4,875,80.52
+56.02,56m 01s,Seed bag,55,1470,23.10
+56.08,56m 04s,Seed bag,56,1573,69.59
+56.41,56m 24s,Wiggler Burrow,4,960,88.77
+56.87,56m 52s,Shake the Trees,6,979,34.32
+57.03,57m 01s,Extra Bin Slot,3,980,49.92
+57.05,57m 03s,Bigger Pockets,12,993,79.47
+57.85,57m 51s,Seed bag,57,1683,26.73
+57.94,57m 56s,Rich Soil,8,1074,52.31
+58.27,58m 16s,Seed bag,58,1801,99.68
+58.90,58m 54s,Seed bag,59,1927,45.87
+58.93,58m 55s,Wider Rake,4,1167,82.87
+59.23,59m 14s,Strong Mandibles,4,1200,107.80
+59.31,59m 18s,Seed bag,60,2062,117.70
+59.31,59m 18s,Quick Feet,9,1289,117.70
+59.32,59m 19s,Seed bag,61,2207,119.17
+59.88,59m 53s,Hot Heap,9,1396,34.25
+59.91,59m 54s,Wider Spread,5,1406,75.31
+60.59,1h 00m,Seed bag,62,2361,46.93
+60.86,1h 00m,Seed bag,63,2526,96.80
+61.38,1h 01m,Bigger Pockets,13,1539,46.57
+61.86,1h 01m,Green Thumb,5,1575,56.04
+61.96,1h 01m,Seed Bundles,3,1600,101.20
+62.77,1h 02m,Seed bag,64,2487,42.50
+63.07,1h 03m,Seed bag,65,2661,119.53
+63.75,1h 03m,Shake the Trees,7,1615,42.87
+63.78,1h 03m,Rich Soil,9,1718,92.37
+64.12,1h 04m,Quick Feet,10,2062,128.96
+64.13,1h 04m,Wider Rake,5,2100,128.59
+64.13,1h 04m,Hot Heap,10,2372,130.21
+64.13,1h 04m,Bigger Pockets,14,2385,131.45
+64.49,1h 04m,Wider Spread,6,2601,108.74
+64.81,1h 04m,Shake the Trees,8,2664,146.81
+65.04,1h 05m,Rich Soil,10,2749,137.50
+65.33,1h 05m,Green Thumb,6,2835,187.07
+65.50,1h 05m,Seed Bundles,4,3200,230.32
+65.87,1h 05m,Bigger Pockets,15,3697,174.62
+66.20,1h 06m,Wider Rake,6,3780,212.02
+66.53,1h 06m,Hot Heap,11,4032,190.64
+66.83,1h 06m,Shake the Trees,9,4396,193.00
+67.13,1h 07m,Rich Soil,11,4399,279.46
+67.55,1h 07m,Green Thumb,7,5102,204.96
+67.94,1h 07m,Bigger Pockets,16,5729,291.03
+68.43,1h 08m,Seed Bundles,5,6400,228.37
+68.88,1h 08m,Hot Heap,12,6855,277.24
+69.44,1h 09m,Rich Soil,12,7037,203.06
+70.06,1h 10m,Shake the Trees,10,7252,236.22
+70.52,1h 10m,Bigger Pockets,17,8880,317.75
+71.17,1h 11m,Green Thumb,8,9184,214.65
+71.95,1h 11m,Garden Shears,1,9500,212.21
+72.42,1h 12m,Deep Pockets,1,9500,362.24
+73.25,1h 13m,Rich Soil,13,11259,335.73
+74.02,1h 14m,Hot Heap,13,11653,327.25
+74.88,1h 14m,Seed Bundles,6,12800,347.05
+75.69,1h 15m,Sweet Clippings,1,13000,365.66
+76.50,1h 16m,Bigger Pockets,18,13764,415.25
+77.35,1h 17m,Deep Pockets,2,14250,406.60
+78.28,1h 18m,Garden Shears,2,15200,394.81
+79.09,1h 19m,Wild Patches,1,16000,460.10
+80.06,1h 20m,Rich Soil,14,18015,288.87
+81.99,1h 21m,Compost Chute,1,45000,273.80
+82.62,1h 22m,Hot Heap,14,19810,445.07
+83.42,1h 23m,Sweet Clippings,2,20800,401.47
+84.22,1h 24m,Bigger Pockets,19,21334,454.95
+85.03,1h 25m,Deep Pockets,3,21375,480.96
+85.85,1h 25m,Roomier Heap,1,24000,547.20
+86.66,1h 26m,Garden Shears,3,24321,539.56
+87.60,1h 27m,Rich Soil,15,28824,485.36
+88.59,1h 28m,Deep Pockets,4,32063,600.39
+89.71,1h 29m,Bigger Pockets,20,33067,550.40
+90.82,1h 30m,Sweet Clippings,3,33281,498.67
+91.78,1h 31m,Hot Heap,15,33676,606.52
+92.89,1h 32m,Wild Patches,2,35200,549.83
+93.87,1h 33m,Garden Shears,4,38913,824.05
+94.94,1h 34m,Rich Soil,16,46117,562.73
+95.87,1h 35m,Deep Pockets,5,48094,832.53
+97.18,1h 37m,Sweet Clippings,4,53249,489.10
+98.17,1h 38m,Roomier Heap,2,55200,818.93
+99.42,1h 39m,Garden Shears,5,62260,836.84
+101.15,1h 41m,Deep Pockets,6,72141,721.20
+102.99,1h 42m,Rich Soil,17,73787,600.10
+104.83,1h 44m,Wild Patches,3,77441,635.58
+106.32,1h 46m,Sweet Clippings,5,85197,1259.44
+107.46,1h 47m,Garden Shears,6,99615,1492.52
+108.75,1h 48m,Deep Pockets,7,108211,1537.64
+110.44,1h 50m,Rich Soil,18,118060,740.45
+111.99,1h 51m,Roomier Heap,3,126960,1455.16
+113.95,1h 53m,Sweet Clippings,6,136315,733.38
+115.80,1h 55m,Garden Shears,7,159384,1761.04
+117.42,1h 57m,Deep Pockets,8,162317,1589.21
+119.14,1h 59m,Rich Soil,19,188895,1869.90
+121.61,2h 01m,Sweet Clippings,7,218104,904.45
+124.15,2h 04m,Garden Shears,8,255014,1242.71
+126.33,2h 06m,Roomier Heap,4,292008,2392.04
+128.66,2h 08m,Rich Soil,20,302232,2646.49
+131.23,2h 11m,Sweet Clippings,8,348967,2486.50

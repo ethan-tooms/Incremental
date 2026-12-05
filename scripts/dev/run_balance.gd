@@ -17,7 +17,13 @@ func _initialize() -> void:
 	print("Keystones:        ", ", ".join(s.keystones))
 	print("Critter share:    %d%% of all Soil (whole run)" % roundi(s.critter_share * 100.0))
 	var m := sim.meadow_summary()
-	print("Garden Gate at:   ", NumberFormat.duration(m.gate_at) if is_finite(m.gate_at) else "never")
+	var bits: Array[String] = []
+	for sector in sim.SECTOR_PLAN:
+		bits.append("%s @ %s" % [Garden.SECTORS[sector].name,
+			NumberFormat.duration(sim.sector_done_at[sector]) if sim.sector_done_at.has(sector) else "never"])
+	print("Garden sectors:   ", ", ".join(bits))
+	print("Garden time:      %s spent sowing and watering" % NumberFormat.duration(sim.garden_time))
+	print("Backyard 100%:    ", NumberFormat.duration(m.gate_at) if is_finite(m.gate_at) else "never")
 	print("Compost Chute at: ", NumberFormat.duration(m.chute_at) if is_finite(m.chute_at) else "never")
 	print("Meadow maxed at:  ", NumberFormat.duration(m.done_at) if is_finite(m.done_at) else "not within 4 h")
 	print("Meadow purchases: %d, longest wait %s" % [m.bought_after_gate, NumberFormat.duration(m.max_gap)])

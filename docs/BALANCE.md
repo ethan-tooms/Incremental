@@ -55,8 +55,8 @@ If live critters turn out faster or slower than the model, we adjust the model c
 
 `tests/test_skill_tree.gd :: test_backyard_pacing_targets` fails if a change breaks these.
 
-## Meadow (Bucket 5a, DECISIONS D45)
-After the Egg, the simulated player saves for the Garden Gate (20K) and then, on each trip, picks
+## Meadow (Bucket 5a, DECISIONS D45; opens at 100% Backyard growth since 5c, D48)
+Once the Backyard is fully grown, on each trip the simulated player picks
 the Meadow when enough clippings have grown back to fill most of their hands, otherwise the
 Backyard. Without the Compost Chute a Meadow trip to the bin is long (60 m round trip); with it, 8 m.
 - A clipping is worth 3× a leaf (+0.5× per Sweet Clippings level), so a bin with clippings in it
@@ -66,9 +66,9 @@ Backyard. Without the Compost Chute a Meadow trip to the bin is long (60 m round
 
 | Target | Simulated |
 |---|---|
-| The Meadow lasts a while: ~40–60 min from the gate to maxing every Meadow node | gate 1h 03m → maxed 2h 05m (62 min) |
-| Something to buy every 1–3 min | longest wait 2m 47s |
-| Compost Chute is a goal, not an instant buy | 8 min after the gate |
+| The Meadow lasts a while: ~40–60 min from opening to maxing every Meadow node | opens 1h 01m → maxed 2h 01m (60 min) |
+| Something to buy every 1–3 min | longest wait 2m 29s |
+| Compost Chute is a goal, not an instant buy | 12 min after it opens |
 
 `tests/test_meadow.gd :: test_meadow_pacing_targets` guards these.
 
@@ -86,3 +86,29 @@ its round trip (60 m from the Meadow, 18 m from the Backyard) at its level's spe
 | A real helper, not the main earner | 28% of all Soil (whole run) |
 
 `tests/test_meadow.gd :: test_meadow_pacing_targets` also checks the Mossback's level and share.
+
+## Garden (Bucket 5c, DECISIONS D48, D50, D54)
+The Backyard's ground is a 36 × 36 grid of 1 m squares in 9 sectors of 12 × 12, all open from
+the start. A square is sown with one seed, then watered with one can-load unit, then grows for
+30 s (Green Thumb: ×1.15 faster per level). Seed bags hold 20 seeds and cost 50 Soil, ×1.07 per
+bag bought (Seed Bundles: ×0.92 per level; Bin Yard perk: ×0.9). The can holds 30 squares of
+water (+20 per Bigger Watering Can level). The brush is a 1 m circle (+0.2 m per Wider Spread
+level) and covers 3 squares per second per m² of circle.
+
+Rewards: 2 Soil per grown square; finishing a sector (98% grown fills the rest) pays 400 Soil,
+×1.45 for each sector already finished, plus its perk.
+
+The simulated player treats a seed bag like a skill-tree node, but counts it at 60% of its
+price (`SEED_PREFERENCE`), because growing is the goal. Each time it dumps at the bin it does a
+garden round: walks to the sector it is growing (24 m there and back), sows its seeds in
+`SECTOR_PLAN` order, then waters everything sown (18 m per refill at the barrel, half that once
+the Pond Side gives a pond). Painting time comes from the brush's squares per second.
+
+| Target | Simulated |
+|---|---|
+| Backyard 100% around 60–70 min (where the Garden Gate was) | 1h 04m (Flower Patch 20m · Herb Corner 25m · Veggie Patch 33m · Bin Yard 39m · Lawn 44m · Hedge Line 49m · Old Oak Corner 53m · Bramble Edge 59m · Pond Side 1h 04m) |
+| Gardening is part of the loop, not a chore | 6m 34s spent sowing and watering |
+| Mystery Egg ~45–55 min | 53m |
+| Meadow still lasts ~60 min | maxed at 2h 11m (67 min after 100%) |
+
+`tests/test_skill_tree.gd :: test_backyard_pacing_targets` and `tests/test_meadow.gd` guard these.

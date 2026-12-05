@@ -8,6 +8,8 @@ extends Node
 
 ## Emitted when a load produced a "while you were away" report worth showing.
 signal welcome_back(report: Dictionary)
+## Emitted when the hotbar tool changes (hands, seed bag, watering can).
+signal tool_changed(tool: String)
 ## Emitted when saving fails, or when a save problem should be shown to the player.
 signal save_problem(message: String)
 
@@ -20,6 +22,10 @@ const MIN_AWAY_SECONDS := 60.0
 var economy := Economy.new()
 ## True while a menu (e.g. the upgrade stand) has the mouse.
 var ui_open := false
+## The hotbar (1/2/3 or the mouse wheel): what left click does. Not saved.
+const TOOLS := ["hands", "seeds", "water"]
+const TOOL_NAMES := {"hands": "Hands", "seeds": "Seed bag", "water": "Watering can"}
+var tool := "hands"
 ## Set by main.gd so the save can include where the player stands.
 var player: Node3D
 ## Player position/look from the last load, applied by main.gd. Empty = default spawn.
@@ -126,3 +132,15 @@ func _player_state() -> Dictionary:
 		var p := player.global_position
 		return {"pos": [p.x, p.y, p.z], "yaw": player.rotation.y, "pitch": head.rotation.x if head else 0.0}
 	return loaded_player_state
+
+
+func set_tool(t: String) -> void:
+	if t == tool or not TOOLS.has(t):
+		return
+	tool = t
+	tool_changed.emit(t)
+
+
+## Moves along the hotbar (the mouse wheel), wrapping round.
+func cycle_tool(step: int) -> void:
+	set_tool(TOOLS[posmod(TOOLS.find(tool) + step, TOOLS.size())])

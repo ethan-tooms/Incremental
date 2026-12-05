@@ -27,9 +27,14 @@ const SAVE_FOR_KEYSTONE := 90.0
 const MEADOW_TRIP := 60.0  # metres, Meadow -> bin -> Meadow
 const CHUTE_TRIP := 8.0  # metres to the Compost Chute and back
 const CLIP_HOP := 1.5  # metres between clippings around a patch
-const MEADOW_NODES := ["gate", "shears", "patches", "sweet", "deep_pockets", "chute", "roomy"]
+const MEADOW_NODES := ["shears", "patches", "sweet", "deep_pockets", "chute", "roomy"]
 const DT := 0.25
 const HANDOVER_TIME := 1.0
+const GARDEN_WALK := 24.0  # metres, bin -> the sector being grown -> bin on a garden round
+const BARREL_WALK := 18.0  # extra metres per refill (sector -> rain barrel -> sector)
+const SEED_PREFERENCE := 0.6  # a seed bag counts as this share of its price when choosing
+## The order the simulated player grows sectors in (perks that pay off first).
+const SECTOR_PLAN := ["flower", "herbs", "veggie", "bin_yard", "lawn", "hedge", "oak", "bramble", "pond"]
 
 var e := Economy.new()
 var t := 0.0
@@ -45,6 +50,16 @@ var _earned_window: Array[float] = []
 var _earned_sum := 0.0
 var _moss_away := 0.0  # seconds until the Mossback is back with you
 var _moss_half := 0.0  # when it reaches the bin
+var meadow_at := INF  # when the Backyard reached 100% growth
+var garden_time := 0.0  # seconds spent sowing and watering
+var _plan_cells := PackedInt32Array()  # every square, in the order the player sows them
+var sector_done_at: Dictionary = {}  # sector -> seconds
+
+
+func _init() -> void:
+	e.garden.sector_completed.connect(func(sector): sector_done_at[sector] = t)
+	for sector in SECTOR_PLAN:
+		_plan_cells.append_array(Garden.sector_cells(sector))
 
 
 ## Runs until `stop_at` is reached ("egg": the Mystery Egg is bought; "meadow": every Meadow
@@ -79,9 +94,12 @@ func meadow_done() -> bool:
 func _step() -> void:
 	# Leaves keep falling; clippings grow back around the patches.
 	ground = minf(ground + DT / e.spawn_interval(), e.max_leaves())
-	if e.meadow_open():
-		clip_ground = minf(clip_ground + DT * e.grass_patches() / e.clipping_regrow(),
-			e.grass_patches() * Upgrades.CLIPPINGS_PER_PATCH)
+	if e.meadow_open() and not is_finite(meadow_at):
+		meadow_at = t
+	var patches := e.clipping_patches()
+	if patches > 0:
+		clip_ground = minf(clip_ground + DT * patches / e.clipping_regrow(),
+			patches * Upgrades.CLIPPINGS_PER_PATCH)
 	# Critters bring leaves at their modelled rate, from the same pool of fallen leaves.
 	for s in _critter_owed:
 		_critter_owed[s] += e.critter_rate(s) * DT
@@ -103,7 +121,7 @@ func _step() -> void:
 			e.dump()
 			if _zone == "backyard" or e.levels.chute == 0:
 				e.stir()  # only when the trip passed the bin itself
-			_gather_left = 0.0
+			_gather_left = _garden_round()  # at the bin: tend the beds on the way
 			_choose_zone()  # hands are empty: pick where the next trip gathers
 		if _gather_left <= 0.0 and not _walking:
 			if not e.can_pick_up():
@@ -141,32 +159,68 @@ func _step() -> void:
 func _start_trip() -> void:
 	_walking = true
 	var dist := TRIP_DISTANCE
-	if _zone == "meadow":
+	if _zone == "meadow" and e.meadow_open():
 		dist = CHUTE_TRIP if e.levels.chute > 0 else MEADOW_TRIP
 	_gather_left = dist / e.walk_speed() + DUMP_TIME
 
 
 ## A Meadow trip is worth it when enough clippings have grown to fill most of your hands.
 func _choose_zone() -> void:
-	var enough := minf(e.carry_capacity() * 0.6, e.grass_patches() * Upgrades.CLIPPINGS_PER_PATCH * 0.6)
-	_zone = "meadow" if e.meadow_open() and clip_ground >= maxf(enough, 1.0) else "backyard"
+	var enough := minf(e.carry_capacity() * 0.6, e.clipping_patches() * Upgrades.CLIPPINGS_PER_PATCH * 0.6)
+	_zone = "meadow" if e.clipping_patches() > 0 and clip_ground >= maxf(enough, 1.0) else "backyard"
 	if _zone == "meadow" and e.egg_ready_to_hatch():
 		e.hatch("mossback")
 
 
 ## Seconds for the Mossback's round trip from where you gather to the bin.
 func _moss_trip() -> float:
-	return (MEADOW_TRIP if _zone == "meadow" else TRIP_DISTANCE) / e.creature_speed(0)
+	return (MEADOW_TRIP if _zone == "meadow" and e.meadow_open() else TRIP_DISTANCE) / e.creature_speed(0)
 
 
 ## Clippings grabbed per click: they cluster around patches, so the Rake grabs several.
 func clips_per_click() -> float:
 	var r := e.rake_radius()
-	if r <= 0.0 or e.grass_patches() == 0:
+	if r <= 0.0 or e.clipping_patches() == 0:
 		return 1.0
-	var per_patch := clip_ground / e.grass_patches()
+	var per_patch := clip_ground / e.clipping_patches()
 	var density := per_patch / (PI * 2.2 * 2.2)  # GrassPatch.RADIUS
 	return 1.0 + density * PI * r * r
+
+
+## Sows seed from the bag (in SECTOR_PLAN order) and waters everything sown, refilling the can
+## at the barrel (or the pond) when it runs dry; returns the seconds it took.
+func _garden_round() -> float:
+	var g := e.garden
+	var to_sow := PackedInt32Array()
+	if g.seeds > 0:
+		for i in _plan_cells:
+			if g.stage[i] == Garden.Cell.BARE:
+				to_sow.append(i)
+				if to_sow.size() >= g.seeds:
+					break
+	var sown := g.sow(to_sow)
+	var dry := 0 if g.sprinkler else g.count(Garden.Cell.SOWN)
+	if sown == 0 and dry == 0:
+		return 0.0
+	var walk := GARDEN_WALK
+	var watered := 0
+	if dry > 0:
+		var refill_walk := BARREL_WALK * (0.5 if g.is_complete("pond") else 1.0)
+		var dry_cells := PackedInt32Array()
+		for i in _plan_cells:
+			if g.stage[i] == Garden.Cell.SOWN:
+				dry_cells.append(i)
+		while watered < dry_cells.size():
+			if g.water <= 0:
+				g.refill()
+				walk += refill_walk
+			var n := g.water_cells(dry_cells.slice(watered))
+			if n <= 0:
+				break
+			watered += n
+	var secs := walk / e.walk_speed() + (sown + watered) / g.paint_rate()
+	garden_time += secs
+	return secs
 
 
 func _spend() -> void:
@@ -183,6 +237,16 @@ func _spend() -> void:
 				return  # saving up for it
 		elif cheapest == "" or e.upgrade_cost(id) < e.upgrade_cost(cheapest):
 			cheapest = id
+	# Seed bags for bare ground compete with the cheapest node (growing is the goal, so they win
+	# ties up to SEED_PREFERENCE).
+	var g := e.garden
+	if g.seeds_wanted() > 0:
+		var price := e.bag_cost()
+		if cheapest == "" or price * SEED_PREFERENCE <= e.upgrade_cost(cheapest):
+			if e.soil >= price:
+				e.buy_bag()
+				purchases.append({"t": t, "id": "bag", "level": g.bags_bought, "cost": price, "rate": rate()})
+			return
 	if cheapest != "" and e.can_buy(cheapest):
 		_buy(cheapest)
 
@@ -223,11 +287,17 @@ func rot_rate() -> float:
 	return e.bin_slots() / e.rot_time()
 
 
+func _name(id: String) -> String:
+	if id == "bag":
+		return "Seed bag"
+	return Upgrades.DEFS[id].name
+
+
 func purchases_csv() -> String:
 	var lines := PackedStringArray(["minute,time,node,level,cost,soil_per_sec"])
 	for p in purchases:
 		lines.append("%.2f,%s,%s,%d,%d,%.2f" % [p.t / 60.0, NumberFormat.duration(p.t),
-			Upgrades.DEFS[p.id].name, p.level, p.cost, p.rate])
+			_name(p.id), p.level, p.cost, p.rate])
 	return "\n".join(lines) + "\n"
 
 
@@ -248,7 +318,7 @@ func bought_at(id: String) -> float:
 
 ## Meadow pacing: gate, chute, when every Meadow node is maxed, longest wait after the gate.
 func meadow_summary() -> Dictionary:
-	var gate := bought_at("gate")
+	var gate := meadow_at
 	var max_gap := 0.0
 	var prev := gate
 	for p in purchases:
@@ -282,7 +352,7 @@ func summary() -> Dictionary:
 			max_gap = p.t - prev
 			max_gap_at = p.t
 		prev = p.t
-		if Upgrades.is_keystone(p.id):
+		if Upgrades.DEFS.has(p.id) and Upgrades.is_keystone(p.id):
 			keys.append("%s @ %s" % [Upgrades.DEFS[p.id].name, NumberFormat.duration(p.t)])
 	return {"egg_at": bought_at("egg"), "first_buy": first, "max_gap": max_gap,
 		"max_gap_at": max_gap_at, "keystones": keys, "bought": purchases.size(),

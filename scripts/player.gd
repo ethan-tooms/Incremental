@@ -1,6 +1,7 @@
 extends CharacterBody3D
 ## First-person controller and hands.
-## WASD/arrows move, mouse looks, Space jumps, left-click picks up, E interacts, Esc frees the mouse.
+## WASD/arrows move, mouse looks, Space jumps, left-click uses the hotbar tool (Hands pick up),
+## 1/2/3 or the wheel pick a tool, E interacts, Esc frees the mouse.
 
 signal pickup_failed(reason: String)
 
@@ -14,6 +15,7 @@ signal pickup_failed(reason: String)
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var hovered_leaf: Leaf
 var nearby: Interactable
+const LOOK_DOT := 0.9  # within about 25° of where you're looking
 
 
 func _ready() -> void:
@@ -36,8 +38,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		# First click after freeing the mouse just recaptures it.
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("pick_up"):
-		try_pick_up()
+	elif event.is_action_pressed("tool_1"):
+		Game.set_tool("hands")
+	elif event.is_action_pressed("tool_2"):
+		Game.set_tool("seeds")
+	elif event.is_action_pressed("tool_3"):
+		Game.set_tool("water")
+	elif event.is_action_pressed("tool_next"):
+		Game.cycle_tool(1)
+	elif event.is_action_pressed("tool_prev"):
+		Game.cycle_tool(-1)
+	elif event.is_action_pressed("pick_up") and Game.tool == "hands":
+		try_pick_up()  # with the seed bag or can, the garden tool reads the held button
 	elif event.is_action_pressed("interact"):
 		try_interact()
 
@@ -63,7 +75,7 @@ func _update_hover() -> void:
 	reach_ray.target_position = Vector3(0, 0, -Game.economy.reach())
 	reach_ray.force_raycast_update()
 	var hit: Leaf = null
-	if reach_ray.is_colliding() and reach_ray.get_collider() is Leaf:
+	if Game.tool == "hands" and reach_ray.is_colliding() and reach_ray.get_collider() is Leaf:
 		hit = reach_ray.get_collider()
 		if hit.is_collected() or hit.claimed:
 			hit = null
@@ -75,16 +87,28 @@ func _update_hover() -> void:
 			hovered_leaf.set_highlighted(true)
 
 
+## The thing E will use: of everything in reach, the one you're looking at (handy in a bed of
+## plots); if you aren't looking at any of them, the nearest.
 func _update_nearby() -> void:
 	var best: Interactable = null
 	var best_d := INF
+	var looked: Interactable = null
+	var best_dot := LOOK_DOT
+	var eye := camera.global_position
+	var forward := -camera.global_basis.z
 	for node in get_tree().get_nodes_in_group("interactables"):
 		var it := node as Interactable
 		var d := global_position.distance_to(it.global_position)
-		if d <= it.radius and d < best_d:
+		if d > it.radius:
+			continue
+		if d < best_d:
 			best = it
 			best_d = d
-	nearby = best
+		var dot := forward.dot((it.global_position + Vector3.UP * 0.3 - eye).normalized())
+		if dot > best_dot:
+			looked = it
+			best_dot = dot
+	nearby = looked if looked else best
 
 
 func try_pick_up() -> bool:

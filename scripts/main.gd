@@ -14,6 +14,8 @@ extends Node3D
 var away_panel: Control
 var critters: Node3D
 var meadow: Node3D
+var garden: Node3D
+var garden_tool: Node3D
 
 
 func _ready() -> void:
@@ -37,6 +39,19 @@ func _ready() -> void:
 	meadow.player = player
 	add_child(meadow)
 	meadow.player_entered.connect(_on_meadow_entered)
+	garden = preload("res://scripts/world/garden_world.gd").new()
+	garden.name = "Garden"
+	add_child(garden)
+	Game.economy.garden.sector_completed.connect(_on_sector_completed)
+	garden_tool = preload("res://scripts/world/garden_tool.gd").new()
+	garden_tool.name = "GardenTool"
+	garden_tool.player = player
+	add_child(garden_tool)
+	garden_tool.tool_failed.connect(hud.toast)
+	var held := preload("res://scripts/world/held_tool.gd").new()
+	held.name = "HeldTool"
+	held.garden_tool = garden_tool
+	player.camera.add_child(held)
 	away_panel = preload("res://scripts/ui/away_panel.gd").new()
 	away_panel.name = "AwayPanel"
 	$HUD.add_child(away_panel)
@@ -51,6 +66,17 @@ func _on_node_bought(id: String) -> void:
 		"stir": hud.toast("★ Turn the Heap! Press E at the bin with empty hands.")
 		"worms": hud.toast("★ Worm Bin! Every leaf now makes double Soil.")
 		"egg": hud.toast("★ A strange egg appeared by the bin… it will hatch soon.")
+
+
+func _on_sector_completed(sector: String) -> void:
+	var d: Dictionary = Garden.SECTORS[sector]
+	var g := Game.economy.garden
+	var bonus := Garden.SECTOR_BONUS * pow(Garden.SECTOR_BONUS_GROWTH, g.completed.size() - 1)
+	if Game.economy.meadow_open():
+		hud.toast("★ The Backyard is 100%% grown!  +%s Soil\nThe garden gate swings open: the Meadow awaits." % NumberFormat.format(bonus), 5.0)
+	else:
+		hud.toast("★ %s grown!  +%s Soil\n%s" % [d.name, NumberFormat.format(bonus), d.perk], 3.5)
+	Game.save_game()
 
 
 ## D40: the Egg hatches the first time you step into the Meadow; the Mossback runs to you.
@@ -246,13 +272,16 @@ func _smoke_test(shot: String) -> void:
 	if not e.is_stirred():
 		errors.append("heap not stirred")
 
-	# 12. Buying everything ends with the Mystery Egg by the bin.
+	# 12. Buying everything ends with the Mystery Egg by the bin (the Backyard fully grown
+	# opens the Meadow part of the tree too).
+	e.garden.grow_all("backyard")
+	meadow.sync(false)
 	e.add_soil(1e12)
 	for pass_i in Upgrades.ORDER.size():
 		for id in Upgrades.ORDER:
 			while e.buy(id):
 				pass
-	e.from_dict({"soil": e.soil, "queued": 400, "levels": e.levels})  # fill the bin for the screenshot
+	e.from_dict({"soil": e.soil, "queued": 400, "levels": e.levels, "garden": e.garden.to_dict()})  # fill the bin for the screenshot
 	await _wait_frames(40)
 	if e.slot_progress.size() != e.bin_slots() or e.bin_slots() != 8:
 		errors.append("expected 8 leaves rotting side by side, got %d" % e.slot_progress.size())
@@ -265,6 +294,10 @@ func _smoke_test(shot: String) -> void:
 		player.head.rotation.x = -0.35
 		await _wait_frames(5)
 		_save_shot(shot.get_basename() + "_egg.png")
+		player.global_position = Vector3(-5.0, 1.0, 4.0)
+		_look_at_point(Vector3(-12.0, 2.4, 12.0))
+		await _wait_frames(5)
+		_save_shot(shot.get_basename() + "_oak.png")
 
 	# 13. Critters: the tree spawned them, and they really deliver leaves to the bin.
 	if critters.bugs.size() != e.mulchbug_count() or critters.burrows.size() != e.wiggler_count():
@@ -316,12 +349,12 @@ func _smoke_test(shot: String) -> void:
 		_save_shot(shot.get_basename() + "_tree_meadow.png")
 	menu.close()
 
-	# 16. Garden Gate: open, walk through, pick a clipping, send it down the Compost Chute.
+	# 16. Backyard 100% grown opens the gate: walk through, pick a clipping, send it down the Compost Chute.
 	if not meadow._gate_shape.disabled:
 		errors.append("Garden Gate still blocks the way")
 	if meadow.patches.size() != e.grass_patches() or meadow.chute == null:
 		errors.append("Meadow world out of sync: %d patches (want %d), chute %s" % [meadow.patches.size(), e.grass_patches(), meadow.chute])
-	e.from_dict({"soil": e.soil, "levels": e.levels})  # empty hands and bin
+	e.from_dict({"soil": e.soil, "levels": e.levels, "garden": e.garden.to_dict()})  # empty hands and bin
 	player.global_position = Vector3(15, 1, 0)
 	player.rotation = Vector3(0, -PI / 2, 0)  # facing the gate (+x)
 	player.head.rotation = Vector3.ZERO
@@ -417,10 +450,117 @@ func _smoke_test(shot: String) -> void:
 		_save_shot(shot.get_basename() + "_creatures.png")
 	menu.show_page("tree")
 	menu.close()
+
+	# 19. Garden: buy a seed bag, fill the can, sow a patch of ground, water it, watch it grow.
+	e.from_dict({"soil": e.soil, "levels": e.levels, "creatures": e.creatures})  # a fresh, bare yard
+	var g := e.garden
+	var gw: Node3D = garden
+	for st in [[gw.bench, "bench"], [gw.barrel, "barrel"]]:
+		var target: Node3D = st[0]
+		player.global_position = target.global_position + Vector3(0.3, 1, 1.0)
+		await _wait_physics(2)
+		_look_at_point(target.global_position + Vector3.UP * 0.3)
+		await _wait_physics(2)
+		if player.nearby != target:
+			errors.append("garden step '%s': nearby is %s, not %s" % [st[1], player.nearby, target])
+		player.try_interact()
+	if g.seeds != Garden.BAG_SIZE or g.water != g.water_capacity():
+		errors.append("bench/barrel failed: %d seeds, water %d/%d" % [g.seeds, g.water, g.water_capacity()])
+	var spot := Garden.sector_center("flower")
+	player.global_position = spot + Vector3(0, 1, 3)
+	await _wait_physics(2)
+	_look_at_point(spot)
+	await _wait_frames(2)
+	var key2 := InputEventKey.new()  # the hotbar: 2 picks the seed bag
+	key2.physical_keycode = KEY_2
+	key2.pressed = true
+	Input.parse_input_event(key2)
+	await _wait_frames(2)
+	if Game.tool != "seeds":
+		errors.append("key 2 did not pick the seed bag (holding %s)" % Game.tool)
+	if not garden_tool.has_aim:
+		errors.append("the garden tool has no aim on the ground")
+	garden_tool.force_use = true
+	await _wait_frames(90)
+	var sown := g.count(Garden.Cell.SOWN)
+	if sown == 0:
+		errors.append("holding the seed bag sowed nothing")
+	Game.cycle_tool(1)  # the mouse wheel: on to the watering can
+	await _wait_frames(90)
+	garden_tool.force_use = false
+	if g.count(Garden.Cell.GROWING) == 0:
+		errors.append("the watering can watered nothing (%d sown)" % sown)
+	var bonus_before := e.garden_bonus_total
+	e.tick(Garden.GROW_TIME + 1.0)
+	if g.count(Garden.Cell.GROWN) == 0:
+		errors.append("watered ground did not grow")
+	if e.garden_bonus_total - bonus_before < Garden.SQUARE_BONUS:
+		errors.append("no Soil bonus for grown squares")
+	if g.growth("backyard") <= 0.0:
+		errors.append("Backyard growth did not go up")
+	if shot != "":  # a patch at mixed stages for the picture
+		g.seeds += 30
+		Game.set_tool("seeds")
+		_look_at_point(spot + Vector3(2.0, 0, 0))
+		garden_tool.force_use = true
+		await _wait_frames(40)
+		garden_tool.force_use = false
+		_look_at_point(spot + Vector3(-2.0, 0, 1.0))
+		g.seeds += 30
+		garden_tool.force_use = true
+		await _wait_frames(40)
+		Game.set_tool("water")
+		g.refill()
+		await _wait_frames(30)
+		garden_tool.force_use = false
+		e.tick(Garden.GROW_TIME * 0.5)
+		player.global_position = spot + Vector3(0, 1, 5.5)
+		player.rotation = Vector3.ZERO
+		player.head.rotation.x = -0.55
+		await _wait_frames(30)
+		_save_shot(shot.get_basename() + "_garden.png")
+	# Finishing a sector: fills the last 2%, pays a bonus, gives its perk and its landmark.
+	var leaf_before := e.leaf_value()
+	g.seeds += Garden.sector_size()
+	g.water = 0
+	g.sow(Garden.sector_cells("flower"))
+	g.water_capacity_value = 10000
+	g.refill()
+	var cells := Garden.sector_cells("flower")
+	g.water_cells(cells.slice(0, int(cells.size() * 0.985)))
+	e.tick(Garden.GROW_TIME + 1.0)
+	if not g.is_complete("flower") or g.sector_progress("flower") < 1.0:
+		errors.append("Flower Patch did not complete (%.3f)" % g.sector_progress("flower"))
+	if e.leaf_value() <= leaf_before:
+		errors.append("Flower Patch perk missing")
+	await _wait_frames(2)
+	if not gw._landmarks.has("flower"):
+		errors.append("Flower Patch landmark missing")
+	e._sync_garden()
+
+	# 20. Map page: Q from the Creatures page.
+	menu.open()
+	menu.show_page("creatures")
+	Input.parse_input_event(q)
+	await _wait_frames(5)
+	if menu.page != "map":
+		errors.append("Q did not move from Creatures to Map")
+	if shot != "":
+		_save_shot(shot.get_basename() + "_map.png")
+	menu.show_page("tree")
+	menu.close()
 	Game.delete_save()
 
 	print("SMOKE PASS" if errors.is_empty() else "SMOKE FAIL:\n  " + "\n  ".join(errors))
 	get_tree().quit(0 if errors.is_empty() else 1)
+
+
+## Turns the player (body yaw + head pitch) to look at `point`.
+func _look_at_point(point: Vector3) -> void:
+	var eye: Vector3 = player.camera.global_position
+	var d := point - eye
+	player.rotation = Vector3(0, atan2(-d.x, -d.z), 0)
+	player.head.rotation.x = atan2(d.y, Vector2(d.x, d.z).length())
 
 
 func _wait_frames(n: int) -> void:

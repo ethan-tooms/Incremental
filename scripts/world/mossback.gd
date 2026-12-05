@@ -129,6 +129,8 @@ func interact() -> void:
 
 
 func _process(delta: float) -> void:
+	if index >= Game.economy.creatures.size():
+		return  # its save entry is gone (a reload mid-session)
 	if _pause > 0.0:
 		_pause -= delta
 		return

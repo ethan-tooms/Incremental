@@ -63,6 +63,7 @@ func _ready() -> void:
 	add_child(sign_label)
 
 	Game.economy.upgrade_bought.connect(func(_id, _lv): sync(true))
+	Game.economy.garden.sector_completed.connect(func(_s): sync(true))
 	sync(false)
 
 

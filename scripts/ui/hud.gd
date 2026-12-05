@@ -14,6 +14,8 @@ var _toast: Label
 var _toast_tween: Tween
 var _rate: Label
 var _rate_timer := 0.0
+var _growth: Label
+var _garden: Label
 
 
 func _ready() -> void:
@@ -67,7 +69,7 @@ func _ready() -> void:
 	_toast.offset_bottom = 110
 	_toast.modulate = Color(1, 0.6, 0.5, 0)
 
-	var help := _label("WASD/Arrows move · Mouse look · Click leaf: pick up · E: use · Tab: skill tree · Esc: free mouse", 14)
+	var help := _label("WASD/Arrows move · Mouse look · 1/2/3 or wheel: tool · Left click: use tool · E: use · Tab: skill tree · Esc: free mouse", 14)
 	help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	help.offset_left = 16
 	help.offset_top = -30
@@ -84,6 +86,25 @@ func _ready() -> void:
 	_rate = _label("", 16)
 	_rate.position = Vector2(26, 58)
 	_rate.modulate = Color(1, 1, 1, 0.7)
+
+	_growth = _label("", 18)  # Backyard growth %
+	_growth.position = Vector2(26, 84)
+	_growth.modulate = Color(0.7, 1.0, 0.55)
+	_garden = _label("", 16)  # what the held tool does, above the hotbar
+	_garden.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_garden.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_garden.offset_left = -320
+	_garden.offset_right = 320
+	_garden.offset_top = -222
+	_garden.offset_bottom = -198
+	var hotbar := preload("res://scripts/ui/hotbar.gd").new()
+	add_child(hotbar)
+	hotbar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	hotbar.offset_left = -148
+	hotbar.offset_right = 148
+	hotbar.offset_top = -194
+	hotbar.offset_bottom = -102
+	_garden.modulate = Color(1, 1, 1, 0.8)
 	_refresh()
 
 
@@ -102,6 +123,17 @@ func _process(delta: float) -> void:
 	if player and player.nearby and not Game.ui_open:
 		prompt = player.nearby.get_prompt()
 	_prompt.text = prompt
+	var g := e.garden
+	_growth.text = "Backyard growth  %d%%" % floori(g.growth("backyard") * 100.0 + 0.0001)
+	if player:
+		var sector := Garden.sector_at(player.global_position)
+		if sector != "":
+			_growth.text += "   ·   %s  %s" % [Garden.SECTORS[sector].name,
+				"✓" if g.is_complete(sector) else "%d%%" % floori(g.sector_progress(sector) * 100.0)]
+	match Game.tool:
+		"hands": _garden.text = "Hands  ·  click a leaf to pick it up"
+		"seeds": _garden.text = "Seed bag  ·  hold left click to sow the ground"
+		_: _garden.text = "Watering can  ·  hold left click to water sown ground"
 
 
 func toast(text: String, hold := 1.2) -> void:

@@ -16,6 +16,8 @@ var _rate: Label
 var _rate_timer := 0.0
 var _growth: Label
 var _garden: Label
+var _streak: Label  # gathering streak (Bucket 5d), above the tool hint
+var _streak_note_left := 0.0
 
 
 func _ready() -> void:
@@ -97,6 +99,17 @@ func _ready() -> void:
 	_garden.offset_right = 320
 	_garden.offset_top = -222
 	_garden.offset_bottom = -198
+	_streak = _label("", 24)
+	_streak.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_streak.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT  # just right of the hotbar
+	_streak.offset_left = 162
+	_streak.offset_right = 560
+	_streak.offset_top = -164
+	_streak.offset_bottom = -132
+	_streak.pivot_offset = Vector2(0, 16)
+	_streak.modulate = Color(1.0, 0.85, 0.35)
+	e.streak_changed.connect(_on_streak)
+	e.streak_paid.connect(_on_streak_paid)
 	var hotbar := preload("res://scripts/ui/hotbar.gd").new()
 	add_child(hotbar)
 	hotbar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
@@ -130,10 +143,33 @@ func _process(delta: float) -> void:
 		if sector != "":
 			_growth.text += "   ·   %s  %s" % [Garden.SECTORS[sector].name,
 				"✓" if g.is_complete(sector) else "%d%%" % floori(g.sector_progress(sector) * 100.0)]
+	if _streak_note_left > 0.0:
+		_streak_note_left -= delta
+		if _streak_note_left <= 0.0:
+			_show_streak(e.streak)
 	match Game.tool:
 		"hands": _garden.text = "Hands  ·  click a leaf to pick it up"
 		"seeds": _garden.text = "Seed bag  ·  hold left click to sow the ground"
 		_: _garden.text = "Watering can  ·  hold left click to water sown ground"
+
+
+func _on_streak(n: int) -> void:
+	if _streak_note_left > 0.0:
+		return
+	_show_streak(n)
+	if n >= 2:
+		_streak.scale = Vector2(1.15, 1.15)
+		create_tween().tween_property(_streak, "scale", Vector2.ONE, 0.12)
+
+
+func _show_streak(n: int) -> void:
+	var e := Game.economy
+	_streak.text = "Streak ×%d   +%d%%" % [n, roundi((e.streak_mult() - 1.0) * 100.0)] if n >= 2 else ""
+
+
+func _on_streak_paid(amount: float) -> void:
+	_streak.text = "+%s Soil streak bonus" % NumberFormat.format(amount)
+	_streak_note_left = 1.6
 
 
 func toast(text: String, hold := 1.2) -> void:

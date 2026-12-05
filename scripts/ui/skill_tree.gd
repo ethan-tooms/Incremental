@@ -1,5 +1,5 @@
 extends Control
-## Tab menu: Skill Tree page, Stats page, Creatures page and Map page. Tab anywhere or E at
+## Tab menu: Skill Tree page, Stats page, Creatures page, Map page and Collection Book. Tab anywhere or E at
 ## the stand opens it; Tab / E / Esc closes; Q or the page buttons switch pages.
 ## Click a node (or focus it and press Enter) to buy.
 ## Hover or focus a node to see what it does, its price and how long until you can afford it.
@@ -39,9 +39,11 @@ var _creatures_page: VBoxContainer
 var _tab_creatures: Button
 var _map_page: VBoxContainer
 var _tab_map: Button
+var _book_page: VBoxContainer
+var _tab_book: Button
 var _footer: Label
 var page := "tree"
-const PAGES := ["tree", "stats", "creatures", "map"]
+const PAGES := ["tree", "stats", "creatures", "map", "book"]
 var _view: Control  # clipping window onto the tree canvas
 var pan := Vector2.ZERO
 var zoom := 1.0
@@ -83,6 +85,8 @@ func _ready() -> void:
 	header.add_child(_tab_creatures)
 	_tab_map = _tab_button("Map", "map")
 	header.add_child(_tab_map)
+	_tab_book = _tab_button("Collection", "book")
+	header.add_child(_tab_book)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(spacer)
@@ -190,6 +194,10 @@ func _ready() -> void:
 	_map_page.visible = false
 	box.add_child(_map_page)
 	_map_page.custom_minimum_size.y = _stats_page.custom_minimum_size.y
+	_book_page = preload("res://scripts/ui/book_page.gd").new()
+	_book_page.visible = false
+	box.add_child(_book_page)
+	_book_page.custom_minimum_size.y = _stats_page.custom_minimum_size.y
 
 	_footer = _label("", 14)
 	_footer.modulate = Color(1, 1, 1, 0.5)
@@ -219,6 +227,8 @@ func show_page(p: String) -> void:
 	_tab_creatures.button_pressed = p == "creatures"
 	_map_page.visible = p == "map"
 	_tab_map.button_pressed = p == "map"
+	_book_page.visible = p == "book"
+	_tab_book.button_pressed = p == "book"
 	_tab_tree.button_pressed = p == "tree"
 	_tab_stats.button_pressed = p == "stats"
 	if p == "tree":
@@ -234,8 +244,10 @@ func show_page(p: String) -> void:
 		_tab_stats.grab_focus()
 	elif p == "creatures":
 		_tab_creatures.grab_focus()
-	else:
+	elif p == "map":
 		_tab_map.grab_focus()
+	else:
+		_tab_book.grab_focus()
 
 
 func close() -> void:
@@ -424,6 +436,8 @@ func _refresh() -> void:
 		_creatures_page.refresh()
 	if _map_page and _map_page.visible:
 		_map_page.refresh()
+	if _book_page and _book_page.visible:
+		_book_page.refresh()
 	_soil.text = "Soil  %s   (%s / s)" % [NumberFormat.format(e.soil), NumberFormat.format(e.soil_per_sec)]
 	for id in _buttons:
 		var b: Button = _buttons[id]

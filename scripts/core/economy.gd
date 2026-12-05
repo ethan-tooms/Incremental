@@ -13,6 +13,9 @@ signal upgrade_bought(id: String, level: int)
 signal stir_changed(active: bool)
 signal creature_hatched(index: int)
 signal creature_leveled(index: int, level: int)
+signal streak_changed(streak: int)
+signal streak_paid(amount: float)
+signal find_made(id: String, is_new: bool)
 
 var soil := 0.0
 var carried := 0
@@ -45,6 +48,21 @@ var garden := Garden.new()
 ## Soil earned from squares and sectors finishing (not part of Soil/sec). Not saved.
 var garden_bonus_total := 0.0
 const LAWN_PATCHES := 2
+## Gathering streaks (Bucket 5d, unlocked by the Gathering Streak keystone): pickups less than
+## streak_window() s apart build a streak that makes what you pick up worth up to
+## +streak_bonus_max(), reached at STREAK_MAX + 1 in a row; paid when you dump or hand over.
+const STREAK_MAX := 20
+var streak := 0
+var _streak_left := 0.0
+var carried_extra := 0.0  # bonus leaf-worths riding on what you carry. Not saved.
+var streak_bonus_total := 0.0  # Soil paid by streaks (not part of Soil/sec). Not saved.
+## Finds (Bucket 5d): id -> true. Saved.
+var found: Dictionary = {}
+const DUPLICATE_SEEDS := 5  # a find you already have is traded for this many seeds
+var rng := RandomNumberGenerator.new()
+## Random yard events (Bucket 5d). Not saved: the timer restarts each session.
+var events := YardEvents.new()
+var events_bonus_total := 0.0  # Soil from golden leaves and gifts (not part of Soil/sec). Not saved.
 
 
 func _init() -> void:
@@ -54,7 +72,7 @@ func _init() -> void:
 
 
 func _reset_stats() -> void:
-	stats = {"soil_by": {}, "leaves_by": {}, "leaves_composted": 0, "stirs": 0, "play_time": 0.0}
+	stats = {"soil_by": {}, "leaves_by": {}, "leaves_composted": 0, "stirs": 0, "play_time": 0.0, "best_streak": 0}
 	for s in Upgrades.SOURCES:
 		stats.soil_by[s] = 0.0
 		stats.leaves_by[s] = 0
@@ -172,7 +190,7 @@ func leaf_value() -> float:
 	var v := Upgrades.value("yield", levels.yield) * Upgrades.value("worms", levels.worms)
 	if garden.is_complete("flower"):
 		v *= 1.1  # Flower Patch perk
-	return v
+	return v * Finds.bonus(found)
 
 
 # --- Turn the Heap ---------------------------------------------------------------------------
@@ -199,14 +217,118 @@ func can_pick_up() -> bool:
 	return carried < carry_capacity()
 
 
-## Adds up to n leaves (or clippings) to your hands; returns how many fit.
-func pick_up(n := 1, clippings := 0) -> int:
+## Adds up to n leaves (or clippings) to your hands; returns how many fit. Each pickup grows
+## your streak and may turn up a find from `zone` ("backyard" or "meadow").
+func pick_up(n := 1, clippings := 0, zone := "backyard") -> int:
 	var taken := mini(n, carry_capacity() - carried)
 	if taken > 0:
+		if levels.streak > 0:
+			streak = mini(streak + 1, 9999)
+			_streak_left = streak_window()
+			stats.best_streak = maxi(stats.get("best_streak", 0), streak)
+		var clips := mini(clippings, taken)
+		var extra := streak_mult() - 1.0
+		carried_extra += extra * ((taken - clips) + clips * clipping_mult())
 		carried += taken
-		carried_clippings += mini(clippings, taken)
+		carried_clippings += clips
+		if levels.streak > 0:
+			streak_changed.emit(streak)
 		carry_changed.emit(carried, carry_capacity())
+		roll_find(zone)
 	return taken
+
+
+## The streak's top bonus (0 until the Gathering Streak keystone; Hot Streak raises it).
+func streak_bonus_max() -> float:
+	return 0.0 if levels.streak == 0 else Upgrades.value("hot_streak", levels.hot_streak) / 100.0
+
+
+## Seconds a streak waits for your next pickup (Steady Rhythm makes it longer).
+func streak_window() -> float:
+	return Upgrades.value("rhythm", levels.rhythm)
+
+
+## What the current streak multiplies newly picked-up items by (1.0 .. 1 + streak_bonus_max()).
+func streak_mult() -> float:
+	return 1.0 + streak_bonus_max() * clampf(streak - 1, 0, STREAK_MAX) / STREAK_MAX  # one pickup is no streak yet
+
+
+## Cashes in: pays the streak bonus riding on `share` (0..1) of what you carry, and the streak
+## starts again from zero (it's built up per load, not kept forever).
+func _pay_streak(share: float) -> void:
+	var amount := carried_extra * share * leaf_value()
+	carried_extra -= carried_extra * share
+	if streak > 0:
+		streak = 0
+		streak_changed.emit(0)
+	if amount <= 0.0:
+		return
+	streak_bonus_total += amount
+	stats.soil_by.you += amount
+	add_soil(amount)
+	streak_paid.emit(amount)
+
+
+# --- Yard events (Bucket 5d) -------------------------------------------------------------------
+
+func _event_soil(amount: float) -> void:
+	events_bonus_total += amount
+	stats.soil_by.you += amount
+	add_soil(amount)
+
+
+## You grabbed a golden leaf: a minute of Soil. Returns the amount.
+func claim_golden() -> float:
+	var amount := YardEvents.golden_value(soil_per_sec)
+	stats.golden_leaves = stats.get("golden_leaves", 0) + 1
+	_event_soil(amount)
+	return amount
+
+
+## A visitor's gift: {"kind": seeds/water/soil/find, "amount": ..., "id": find id}.
+func claim_gift() -> Dictionary:
+	var kind := events.roll_gift()
+	if (kind == "water" and garden.water >= garden.water_capacity()) or (kind == "seeds" and garden.seeds_wanted() <= 0):
+		kind = "soil"  # nothing to fill: Soil instead
+	var out := {"kind": kind, "amount": 0.0, "id": ""}
+	match kind:
+		"seeds":
+			garden.seeds += YardEvents.GIFT_SEEDS
+			out.amount = YardEvents.GIFT_SEEDS
+		"water":
+			out.amount = garden.refill()
+		"find":
+			var zone := "meadow" if meadow_open() and rng.randf() < 0.5 else "backyard"
+			var items: Array = Finds.SETS[zone].items
+			out.id = add_find(items[rng.randi() % items.size()].id)
+		_:
+			out.kind = "soil"
+			out.amount = YardEvents.gift_soil(soil_per_sec)
+			_event_soil(out.amount)
+	return out
+
+
+# --- Finds (Bucket 5d) -------------------------------------------------------------------------
+
+## Maybe turns up a find (Finds.CHANCE per pickup). Returns its id, or "".
+func roll_find(zone: String) -> String:
+	if not Finds.SETS.has(zone) or rng.randf() >= Finds.CHANCE:
+		return ""
+	var items: Array = Finds.SETS[zone].items
+	return add_find(items[rng.randi() % items.size()].id)
+
+
+## Adds a find. A new one goes in the Collection Book; a duplicate is traded for a few seeds.
+func add_find(id: String) -> String:
+	if not Finds.is_known(id):
+		return ""
+	var is_new := not found.has(id)
+	if is_new:
+		found[id] = true
+	else:
+		garden.seeds += DUPLICATE_SEEDS
+	find_made.emit(id, is_new)
+	return id
 
 
 ## Empties your hands into the bin queue; returns how many were dumped.
@@ -215,6 +337,7 @@ func dump() -> int:
 	if n == 0:
 		return 0
 	var clips := carried_clippings
+	_pay_streak(1.0)
 	carried = 0
 	carried_clippings = 0
 	carry_changed.emit(carried, carry_capacity())
@@ -239,6 +362,13 @@ func add_to_bin(n: int, source: String, clippings := 0) -> void:
 ## (3× faster while the heap is stirred). Returns Soil earned during this tick.
 ## quiet = true skips per-leaf signals and the Soil/sec measurement (offline catch-up).
 func tick(delta: float, quiet := false) -> float:
+	if not quiet:
+		events.tick(delta)
+	if streak > 0:
+		_streak_left -= delta
+		if _streak_left <= 0.0:
+			streak = 0
+			streak_changed.emit(0)
 	var speed := 1.0
 	if stir_cooldown_left > 0.0:
 		var was_stirred := is_stirred()
@@ -452,6 +582,7 @@ func give_to_creature(i: int) -> int:
 		return 0
 	var clips := roundi(float(carried_clippings) * n / carried)
 	clips = clampi(clips, maxi(0, n - (carried - carried_clippings)), mini(n, carried_clippings))
+	_pay_streak(float(n) / carried)
 	c.carrying += n
 	c.carrying_clips += clips
 	carried -= n
@@ -495,6 +626,7 @@ func to_dict() -> Dictionary:
 		"stats": stats.duplicate(true),
 		"creatures": creatures.duplicate(true),
 		"garden": garden.to_dict(),
+		"finds": found.keys(),
 	}
 
 
@@ -537,6 +669,15 @@ func from_dict(d: Dictionary) -> void:
 	stats.leaves_composted = maxi(_int(st.get("leaves_composted", 0)), 0)
 	stats.stirs = maxi(_int(st.get("stirs", 0)), 0)
 	stats.play_time = maxf(_num(st.get("play_time", 0.0)), 0.0)
+	stats.best_streak = maxi(_int(st.get("best_streak", 0)), 0)
+	found.clear()  # finds (added in Bucket 5d)
+	var saved_finds: Variant = d.get("finds", [])
+	if saved_finds is Array:
+		for id in saved_finds:
+			if id is String and Finds.is_known(id):
+				found[id] = true
+	streak = 0
+	carried_extra = 0.0
 	_sync_garden()
 	garden.from_dict(d.get("garden", {}) if d.get("garden") is Dictionary else {})
 	if _int(lv.get("gate", 0)) > 0 and not d.get("garden") is Dictionary:

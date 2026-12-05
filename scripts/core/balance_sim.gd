@@ -32,6 +32,8 @@ const DT := 0.25
 const HANDOVER_TIME := 1.0
 const GARDEN_WALK := 24.0  # metres, bin -> the sector being grown -> bin on a garden round
 const BARREL_WALK := 18.0  # extra metres per refill (sector -> rain barrel -> sector)
+const EVENT_CATCH := 0.8  # share of golden leaves and visitors the player gets to in time
+const EVENT_DETOUR := 16.0  # metres walked to reach one
 const SEED_PREFERENCE := 0.6  # a seed bag counts as this share of its price when choosing
 ## The order the simulated player grows sectors in (perks that pay off first).
 const SECTOR_PLAN := ["flower", "herbs", "veggie", "bin_yard", "lawn", "hedge", "oak", "bramble", "pond"]
@@ -57,6 +59,9 @@ var sector_done_at: Dictionary = {}  # sector -> seconds
 
 
 func _init() -> void:
+	e.rng.seed = 12345  # finds are random: keep runs repeatable
+	e.events.rng.seed = 54321
+	e.events.event_started.connect(_on_event)
 	e.garden.sector_completed.connect(func(sector): sector_done_at[sector] = t)
 	for sector in SECTOR_PLAN:
 		_plan_cells.append_array(Garden.sector_cells(sector))
@@ -136,7 +141,7 @@ func _step() -> void:
 			elif _zone == "meadow":
 				if clip_ground >= 1.0:
 					var n := int(minf(clips_per_click(), clip_ground))
-					var got := e.pick_up(n, n)
+					var got := e.pick_up(n, n, "meadow")
 					clip_ground -= got
 					_gather_left = AIM_TIME + CLIP_HOP / e.walk_speed()
 				elif e.carried > 0:
@@ -154,6 +159,22 @@ func _step() -> void:
 	if _earned_window.size() > int(30.0 / DT):
 		_earned_sum -= _earned_window.pop_front()
 	_spend()
+
+
+## Yard events, as a player would take them: most golden leaves and visitors are caught (you
+## have to notice and walk over), a gust drops extra leaves on the ground.
+func _on_event(kind: String) -> void:
+	match kind:
+		"golden":
+			if e.rng.randf() < EVENT_CATCH:
+				e.claim_golden()
+				_gather_left += EVENT_DETOUR / e.walk_speed()
+		"gust":
+			ground += YardEvents.GUST_LEAVES
+		"visitor":
+			if e.rng.randf() < EVENT_CATCH:
+				e.claim_gift()
+				_gather_left += EVENT_DETOUR / e.walk_speed()
 
 
 func _start_trip() -> void:

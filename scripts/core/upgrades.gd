@@ -14,7 +14,7 @@ const BRANCH_NAMES := {"hands": "Hands", "heap": "Heap", "critters": "Critters",
 
 ## Order matters only for display lists and save files; the tree screen uses `grid`.
 const ORDER := [
-	"carry", "reach", "speed", "shake", "rake", "rake_radius", "barrow",
+	"carry", "reach", "speed", "shake", "rake", "rake_radius", "barrow", "streak", "rhythm", "hot_streak",
 	"rot", "bin", "yield", "stir", "worms",
 	"nest", "bugs", "mandibles", "burrow", "egg",
 	"can", "spread", "thumb", "bundles", "sprinkler",
@@ -64,6 +64,24 @@ const DEFS := {
 		"requires": ["shake"], "grid": Vector2(2, 3),
 		"base_cost": 850.0, "cost_growth": 1.0, "max_level": 1,
 		"base": 1.0, "per_level": 1.0, "mode": "add", "fmt": "×%d carry",
+	},
+	"streak": {
+		"name": "Gathering Streak", "desc": "Quick pickups build a streak: what you grab mid-streak is worth up to +50%, paid at the bin",
+		"branch": "hands", "kind": "key", "requires": ["rake"], "grid": Vector2(1, 3),
+		"base_cost": 600.0, "cost_growth": 1.0, "max_level": 1,
+		"base": 0.0, "per_level": 0.5, "mode": "add", "fmt": "+%.0f%%",
+	},
+	"rhythm": {
+		"name": "Steady Rhythm", "desc": "+0.5 s before a streak runs out", "branch": "hands",
+		"kind": "small", "requires": ["streak"], "grid": Vector2(0.5, 4),
+		"base_cost": 900.0, "cost_growth": 1.7, "max_level": 5,
+		"base": 2.5, "per_level": 0.5, "mode": "add", "fmt": "%.1f s",
+	},
+	"hot_streak": {
+		"name": "Hot Streak", "desc": "+10% to the streak's top bonus", "branch": "hands",
+		"kind": "small", "requires": ["streak"], "grid": Vector2(1.5, 4),
+		"base_cost": 1500.0, "cost_growth": 1.8, "max_level": 5,
+		"base": 50.0, "per_level": 10.0, "mode": "add", "fmt": "+%d%% top bonus",
 	},
 	# --- Heap --------------------------------------------------------------------------------
 	"rot": {
@@ -163,37 +181,37 @@ const DEFS := {
 	"shears": {
 		"name": "Garden Shears", "desc": "Clippings grow back 15% faster", "branch": "meadow",
 		"kind": "small", "requires": [], "grid": Vector2(2.5, 4.6),
-		"base_cost": 9500.0, "cost_growth": 1.6, "max_level": 8,
+		"base_cost": 14200.0, "cost_growth": 1.6, "max_level": 8,
 		"base": 1.5, "per_level": 0.85, "mode": "mul", "fmt": "1 clipping / %.2f s per patch",
 	},
 	"patches": {
 		"name": "Wild Patches", "desc": "+1 grass patch in the Meadow", "branch": "meadow",
 		"kind": "small", "requires": [], "grid": Vector2(4.5, 4.6),
-		"base_cost": 16000.0, "cost_growth": 2.2, "max_level": 3,
+		"base_cost": 23900.0, "cost_growth": 2.2, "max_level": 3,
 		"base": 3.0, "per_level": 1.0, "mode": "add", "fmt": "%d patches",
 	},
 	"sweet": {
 		"name": "Sweet Clippings", "desc": "Clippings are worth +0.5× a leaf", "branch": "meadow",
 		"kind": "small", "requires": ["shears"], "grid": Vector2(2, 5.6),
-		"base_cost": 13000.0, "cost_growth": 1.6, "max_level": 8,
+		"base_cost": 19400.0, "cost_growth": 1.6, "max_level": 8,
 		"base": 3.0, "per_level": 0.5, "mode": "add", "fmt": "×%.1f a leaf",
 	},
 	"deep_pockets": {
 		"name": "Deep Pockets", "desc": "+4 carry capacity", "branch": "meadow",
 		"kind": "small", "requires": ["shears"], "grid": Vector2(3, 5.6),
-		"base_cost": 9500.0, "cost_growth": 1.5, "max_level": 8,
+		"base_cost": 14200.0, "cost_growth": 1.5, "max_level": 8,
 		"base": 0.0, "per_level": 4.0, "mode": "add", "fmt": "+%d carry",
 	},
 	"chute": {
 		"name": "Compost Chute", "desc": "A drop box in the Meadow that sends your load straight to the bin",
 		"branch": "meadow", "kind": "key", "requires": ["patches"], "grid": Vector2(4, 5.6),
-		"base_cost": 45000.0, "cost_growth": 1.0, "max_level": 1,
+		"base_cost": 67200.0, "cost_growth": 1.0, "max_level": 1,
 		"base": 0.0, "per_level": 1.0, "mode": "add", "fmt": "%d",
 	},
 	"roomy": {
 		"name": "Roomier Heap", "desc": "+1 bin slot (on top of Extra Bin Slot)", "branch": "meadow",
 		"kind": "small", "requires": ["patches"], "grid": Vector2(5, 5.6),
-		"base_cost": 24000.0, "cost_growth": 2.3, "max_level": 4,
+		"base_cost": 35900.0, "cost_growth": 2.3, "max_level": 4,
 		"base": 0.0, "per_level": 1.0, "mode": "add", "fmt": "+%d slots",
 	},
 }

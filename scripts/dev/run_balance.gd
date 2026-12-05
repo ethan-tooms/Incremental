@@ -23,6 +23,10 @@ func _initialize() -> void:
 			NumberFormat.duration(sim.sector_done_at[sector]) if sim.sector_done_at.has(sector) else "never"])
 	print("Garden sectors:   ", ", ".join(bits))
 	print("Garden time:      %s spent sowing and watering" % NumberFormat.duration(sim.garden_time))
+	print("Yard events:      %d golden leaves, %.0f%% of all Soil from golden leaves and gifts" % [sim.e.stats.get("golden_leaves", 0),
+		100.0 * sim.e.events_bonus_total / maxf(sim.e.lifetime_soil(), 1.0)])
+	print("Finds:            %d of 16 by the end, best streak %d, streaks paid %.0f%% of all Soil" % [sim.e.found.size(),
+		sim.e.stats.best_streak, 100.0 * sim.e.streak_bonus_total / maxf(sim.e.lifetime_soil(), 1.0)])
 	print("Backyard 100%:    ", NumberFormat.duration(m.gate_at) if is_finite(m.gate_at) else "never")
 	print("Compost Chute at: ", NumberFormat.duration(m.chute_at) if is_finite(m.chute_at) else "never")
 	print("Meadow maxed at:  ", NumberFormat.duration(m.done_at) if is_finite(m.done_at) else "not within 4 h")

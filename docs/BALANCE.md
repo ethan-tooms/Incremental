@@ -66,9 +66,9 @@ Backyard. Without the Compost Chute a Meadow trip to the bin is long (60 m round
 
 | Target | Simulated |
 |---|---|
-| The Meadow lasts a while: ~40–60 min from opening to maxing every Meadow node | opens 1h 01m → maxed 2h 01m (60 min) |
-| Something to buy every 1–3 min | longest wait 2m 29s |
-| Compost Chute is a goal, not an instant buy | 12 min after it opens |
+| The Meadow lasts a while: ~40–60 min from opening to maxing every Meadow node | opens 1h 02m → maxed 1h 58m (56 min; Meadow prices raised ~15% in 5d because finds add Soil) |
+| Something to buy every 1–3 min | longest wait 2m 16s |
+| Compost Chute is a goal, not an instant buy | 17 min after it opens |
 
 `tests/test_meadow.gd :: test_meadow_pacing_targets` guards these.
 
@@ -77,20 +77,20 @@ The Egg hatches on the first Meadow trip. The simulated player hands the Mossbac
 whenever their hands are full and it is back (1 s), instead of walking to the bin. It is away for
 its round trip (60 m from the Meadow, 18 m from the Backyard) at its level's speed.
 - Fixed stats per level (`Creatures.SPECIES`): carries 30 / 40 / 55 / 70 / 90, speed 2.6–3.8 m/s.
-- Levels from items delivered: 400 / 2,000 / 4,800 / 9,000.
+- Levels from items delivered: 400 / 2,000 / 4,800 / 7,500 (level 5 lowered from 9,000 in 5d, when the Meadow got shorter).
 
 | Target | Simulated |
 |---|---|
 | Level 2 within ~5–10 min of hatching | 8 min |
-| Level 5 around the end of the Meadow | level 3 at 24 min, 4 at 40 min, 5 at 59 min after hatching |
-| A real helper, not the main earner | 28% of all Soil (whole run) |
+| Level 5 around the end of the Meadow | level 5 by the end of the Meadow (7,825 hauled) |
+| A real helper, not the main earner | 16% of all Soil (whole run) |
 
 `tests/test_meadow.gd :: test_meadow_pacing_targets` also checks the Mossback's level and share.
 
 ## Garden (Bucket 5c, DECISIONS D48, D50, D54)
 The Backyard's ground is a 36 × 36 grid of 1 m squares in 9 sectors of 12 × 12, all open from
 the start. A square is sown with one seed, then watered with one can-load unit, then grows for
-30 s (Green Thumb: ×1.15 faster per level). Seed bags hold 20 seeds and cost 50 Soil, ×1.07 per
+30 s (Green Thumb: ×1.15 faster per level). Seed bags hold 20 seeds and cost 100 Soil, ×1.07 per
 bag bought (Seed Bundles: ×0.92 per level; Bin Yard perk: ×0.9). The can holds 30 squares of
 water (+20 per Bigger Watering Can level). The brush is a 1 m circle (+0.2 m per Wider Spread
 level) and covers 3 squares per second per m² of circle.
@@ -106,9 +106,31 @@ the Pond Side gives a pond). Painting time comes from the brush's squares per se
 
 | Target | Simulated |
 |---|---|
-| Backyard 100% around 60–70 min (where the Garden Gate was) | 1h 04m (Flower Patch 20m · Herb Corner 25m · Veggie Patch 33m · Bin Yard 39m · Lawn 44m · Hedge Line 49m · Old Oak Corner 53m · Bramble Edge 59m · Pond Side 1h 04m) |
-| Gardening is part of the loop, not a chore | 6m 34s spent sowing and watering |
+| Backyard 100% around 60–70 min (where the Garden Gate was) | 1h 04m (Flower Patch 28m · Herb Corner 34m · Veggie Patch 40m · Bin Yard 44m · Lawn 49m · Hedge Line 52m · Old Oak Corner 57m · Bramble Edge 1h 01m · Pond Side 1h 04m) |
+| Gardening is part of the loop, not a chore | 5m 50s spent sowing and watering |
 | Mystery Egg ~45–55 min | 53m |
-| Meadow still lasts ~60 min | maxed at 2h 11m (67 min after 100%) |
+| Meadow still lasts ~60 min | maxed at 1h 59m (55 min after 100%) |
 
 `tests/test_skill_tree.gd :: test_backyard_pacing_targets` and `tests/test_meadow.gd` guard these.
+
+## Streaks, finds and yard events (Bucket 5d, DECISIONS D49, D57, D58, D59)
+**Rule (Ethan, D58):** when a new bonus makes things too fast, raise prices or rescale income;
+don't shrink the bonus. Bonus systems can start locked behind a skill-tree node with upgrades.
+
+- **Streaks** need the ★ Gathering Streak keystone (600 Soil). Then a pickup within 2.5 s of the
+  last one adds 1 to the streak (Steady Rhythm: +0.5 s per level, up to 5 s). From the second
+  pickup on, newly picked-up items are worth up to +50% more (full at a streak of 21; Hot Streak
+  +10% per level, up to +100%). Dumping at the bin or handing a load to the Mossback pays the
+  bonus and starts the streak again.
+- **Finds:** 1 in 120 pickups turns up a find from the zone you're in (8 per zone). Each new one
+  adds +1% Soil from leaves and clippings, a finished set +10%. A duplicate gives 5 seeds.
+- **Yard events:** one every 2–4 min while playing (the first after 100 s). A golden leaf is
+  worth 60 s of Soil (at least 50); a hedgehog's Soil gift 45 s; a gust adds 20 leaves. The
+  simulated player catches 80% of golden leaves and visitors, walking 16 m out of its way.
+- **Prices that absorb these bonuses:** seed bags 60 → 100 Soil; Meadow nodes ×1.3.
+
+| Target | Simulated |
+|---|---|
+| Streaks reward quick gathering once unlocked (keystone at ~28 min) | 8% of all Soil |
+| Yard events are a nice surprise, not the main income | 13 golden leaves, 17% of all Soil |
+| Finds keep turning up through the first two hours | 16 of 16 by 1h 59m |

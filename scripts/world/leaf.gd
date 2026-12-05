@@ -18,7 +18,8 @@ var _sway_phase := 0.0
 var _collected := false
 ## Set when a critter has chosen this leaf; the player can't take it (no double counting).
 var claimed := false
-## "leaf" or "clipping" (Meadow grass; worth more, see Economy.clipping_mult()).
+## "leaf", "clipping" (Meadow grass; worth more, see Economy.clipping_mult()) or "golden"
+## (a yard event: pays a minute of Soil instead of going in your hands).
 var kind := "leaf"
 
 
@@ -67,6 +68,24 @@ func _init() -> void:
 func make_clipping() -> Leaf:
 	kind = "clipping"
 	_mesh_instance.mesh = _clip_meshes.pick_random()
+	return self
+
+
+## Turns this into a golden leaf (yard event): shiny, big, ignored by critters and the Rake.
+func make_golden() -> Leaf:
+	kind = "golden"
+	remove_from_group("leaves")
+	var m := BoxMesh.new()
+	m.size = Vector3(0.5, 0.04, 0.36)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(1.0, 0.82, 0.2)
+	mat.metallic = 0.8
+	mat.roughness = 0.25
+	mat.emission_enabled = true
+	mat.emission = Color(1.0, 0.75, 0.15)
+	mat.emission_energy_multiplier = 1.2
+	m.material = mat
+	_mesh_instance.mesh = m
 	return self
 
 

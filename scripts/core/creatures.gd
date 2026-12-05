@@ -14,7 +14,7 @@ const SPECIES := {
 		# index = level - 1
 		"capacity": [30, 40, 55, 70, 90],
 		"speed": [2.6, 2.9, 3.2, 3.5, 3.8],  # metres per second
-		"xp_for_level": [0, 400, 2000, 4800, 9000],  # total items delivered to reach each level
+		"xp_for_level": [0, 400, 2000, 4800, 7500],  # total items delivered to reach each level
 	},
 }
 

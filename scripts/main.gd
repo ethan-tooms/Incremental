@@ -16,6 +16,7 @@ var critters: Node3D
 var meadow: Node3D
 var garden: Node3D
 var garden_tool: Node3D
+var yard_events: Node3D
 
 
 func _ready() -> void:
@@ -43,6 +44,13 @@ func _ready() -> void:
 	garden.name = "Garden"
 	add_child(garden)
 	Game.economy.garden.sector_completed.connect(_on_sector_completed)
+	Game.economy.find_made.connect(_on_find_made)
+	yard_events = preload("res://scripts/world/yard_events_world.gd").new()
+	yard_events.name = "YardEvents"
+	yard_events.leaves = leaves
+	add_child(yard_events)
+	yard_events.announced.connect(func(text): hud.toast(text, 3.0))
+	player.golden_grabbed.connect(func(amount): hud.toast("★ Golden leaf!  +%s Soil" % NumberFormat.format(amount), 2.5))
 	garden_tool = preload("res://scripts/world/garden_tool.gd").new()
 	garden_tool.name = "GardenTool"
 	garden_tool.player = player
@@ -76,6 +84,25 @@ func _on_sector_completed(sector: String) -> void:
 		hud.toast("★ The Backyard is 100%% grown!  +%s Soil\nThe garden gate swings open: the Meadow awaits." % NumberFormat.format(bonus), 5.0)
 	else:
 		hud.toast("★ %s grown!  +%s Soil\n%s" % [d.name, NumberFormat.format(bonus), d.perk], 3.5)
+	Game.save_game()
+
+
+## A find turned up while gathering (Bucket 5d).
+func _on_find_made(id: String, is_new: bool) -> void:
+	var it := Finds.item(id)
+	var set_id := Finds.set_of(id)
+	var found := Game.economy.found
+	if not is_new:
+		hud.toast("Another %s: traded for %d seeds" % [it.name, Economy.DUPLICATE_SEEDS], 2.0)
+		return
+	var n := Finds.count_in(found, set_id)
+	var total: int = Finds.SETS[set_id].items.size()
+	if n == total:
+		hud.toast("★ Found a %s! %s complete!\nSoil +%d%% for the set. See the Collection Book (Tab)." % [
+			it.name, Finds.SETS[set_id].name, roundi(Finds.PER_SET * 100.0)], 4.0)
+	else:
+		hud.toast("★ Found a %s!  (%d/%d %s)  Soil +%d%%\n%s" % [it.name, n, total, Finds.SETS[set_id].name,
+			roundi(Finds.PER_FIND * 100.0), it.desc], 3.0)
 	Game.save_game()
 
 
@@ -549,6 +576,85 @@ func _smoke_test(shot: String) -> void:
 		_save_shot(shot.get_basename() + "_map.png")
 	menu.show_page("tree")
 	menu.close()
+
+	# 21. Streaks and finds: quick pickups build a streak that pays out at the bin; a find goes
+	# in the Collection Book, and a duplicate is traded for seeds.
+	Game.set_tool("hands")
+	e.from_dict({"soil": e.soil, "levels": e.levels, "creatures": e.creatures, "garden": e.garden.to_dict()})
+	for k in 6:
+		e.pick_up(1)
+	await _wait_frames(2)
+	if e.streak < 6:
+		errors.append("six quick pickups made a streak of %d" % e.streak)
+	if shot != "":
+		_save_shot(shot.get_basename() + "_streak.png")
+	var streak_before := e.streak_bonus_total
+	e.dump()
+	if e.streak_bonus_total <= streak_before:
+		errors.append("the streak bonus was not paid at the bin")
+	var seeds_before := e.garden.seeds
+	e.add_find("snail_shell")
+	e.add_find("snail_shell")
+	e.add_find("clover")
+	if not e.found.has("snail_shell") or e.garden.seeds != seeds_before + Economy.DUPLICATE_SEEDS:
+		errors.append("finds: %s, seeds %d -> %d" % [e.found.keys(), seeds_before, e.garden.seeds])
+	menu.open()
+	menu.show_page("map")
+	Input.parse_input_event(q)
+	await _wait_frames(5)
+	if menu.page != "book":
+		errors.append("Q did not move from Map to the Collection Book")
+	if shot != "":
+		_save_shot(shot.get_basename() + "_book.png")
+	menu.show_page("tree")
+	menu.close()
+
+	# 22. Yard events: a golden leaf (with its beam) pays Soil when grabbed, a gust blows extra
+	# leaves in, and the hedgehog visitor gives a gift on E.
+	var gold_spot := Vector3(1.5, 0, 1.0)
+	player.global_position = Vector3(1.5, 1, 9)
+	var gold: Leaf = yard_events.spawn_golden(gold_spot)
+	for i in 400:
+		if gold.is_resting():
+			break
+		await _wait_physics(1)
+	_look_at_point(gold_spot + Vector3.UP * 2.5)
+	await _wait_frames(3)
+	if shot != "":
+		_save_shot(shot.get_basename() + "_golden.png")
+	player.global_position = gold_spot + Vector3(0, 1, 1.4)
+	_look_at_point(gold.global_position)
+	await _wait_physics(3)
+	var soil_before := e.soil
+	var golden_before: int = e.stats.get("golden_leaves", 0)
+	if player.hovered_leaf != gold or not player.try_pick_up():
+		errors.append("could not grab the golden leaf (resting %s)" % gold.is_resting())
+	elif e.soil <= soil_before or e.stats.golden_leaves != golden_before + 1:
+		errors.append("the golden leaf paid nothing")
+	var leaf_count := get_tree().get_nodes_in_group("leaves").size()
+	e.events.start("gust")
+	await get_tree().create_timer(2.2).timeout
+	var blown := get_tree().get_nodes_in_group("leaves").size() - leaf_count
+	if blown < YardEvents.GUST_LEAVES / 2:  # critters may grab a few straight away
+		errors.append("the gust blew in only %d leaves" % blown)
+	e.events.start("visitor")
+	await _wait_frames(2)
+	var hog: Interactable = yard_events.visitor
+	if not is_instance_valid(hog):
+		errors.append("no hedgehog visitor")
+	else:
+		var side := hog.global_position + Vector3(1.0, 1.0, 1.0)
+		player.global_position = side
+		_look_at_point(hog.global_position + Vector3.UP * 0.2)
+		await _wait_physics(3)
+		if shot != "":
+			_save_shot(shot.get_basename() + "_hedgehog.png")
+		if player.nearby != hog:
+			errors.append("the hedgehog is not nearby")
+		else:
+			player.try_interact()
+			if not hog._gifted:
+				errors.append("the hedgehog gave no gift")
 	Game.delete_save()
 
 	print("SMOKE PASS" if errors.is_empty() else "SMOKE FAIL:\n  " + "\n  ".join(errors))

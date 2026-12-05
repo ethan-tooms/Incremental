@@ -120,5 +120,5 @@ func test_backyard_pacing_targets() -> void:
 	assert_true(s.first_buy < 30.0, "first buy under 30 s (got %s)" % s.first_buy)
 	assert_true(s.max_gap < 180.0, "never more than 3 min without a purchase (got %s)" % s.max_gap)
 	assert_true(s.egg_at > 35.0 * 60.0 and s.egg_at < 60.0 * 60.0, "egg in 35–60 min (got %s)" % NumberFormat.duration(s.egg_at))
-	assert_eq(s.keystones.size(), 7, "all seven Backyard keystones bought (with the Sprinkler)")
+	assert_eq(s.keystones.size(), 8, "all eight Backyard keystones bought (with the Sprinkler and Gathering Streak)")
 	assert_true(s.critter_share > 0.2 and s.critter_share < 0.4, "critters earn 20–40%% of Soil by the Egg (got %s)" % s.critter_share)

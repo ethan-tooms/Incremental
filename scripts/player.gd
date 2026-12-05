@@ -4,6 +4,7 @@ extends CharacterBody3D
 ## 1/2/3 or the wheel pick a tool, E interacts, Esc frees the mouse.
 
 signal pickup_failed(reason: String)
+signal golden_grabbed(amount: float)
 
 @export var jump_velocity := 4.5
 @export var mouse_sensitivity := 0.0025
@@ -114,6 +115,11 @@ func _update_nearby() -> void:
 func try_pick_up() -> bool:
 	if not is_instance_valid(hovered_leaf):
 		return false
+	if hovered_leaf.kind == "golden":  # a yard event: pays out straight away, hands full or not
+		golden_grabbed.emit(Game.economy.claim_golden())
+		hovered_leaf.collect(camera)
+		hovered_leaf = null
+		return true
 	if not Game.economy.can_pick_up():
 		pickup_failed.emit("Hands full — dump at the bin [E]")
 		return false
@@ -121,7 +127,7 @@ func try_pick_up() -> bool:
 	var space := Game.economy.carry_capacity() - Game.economy.carried
 	var take := grabbed.slice(0, space)
 	var clips := take.filter(func(l: Leaf): return l.kind == "clipping").size()
-	Game.economy.pick_up(take.size(), clips)
+	Game.economy.pick_up(take.size(), clips, "meadow" if global_position.x > 19.0 else "backyard")
 	for leaf in take:
 		leaf.collect(camera)
 	hovered_leaf = null

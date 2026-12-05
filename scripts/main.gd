@@ -27,12 +27,16 @@ func _ready() -> void:
 	critters = preload("res://scripts/world/critters.gd").new()
 	critters.name = "Critters"
 	critters.bin = bin
+	critters.player = player
 	add_child(critters)
 	critters.sync()
+	critters.sync_creatures()
+	Game.economy.creature_leveled.connect(_on_creature_leveled)
 	meadow = preload("res://scripts/world/meadow.gd").new()
 	meadow.name = "Meadow"
 	meadow.player = player
 	add_child(meadow)
+	meadow.player_entered.connect(_on_meadow_entered)
 	away_panel = preload("res://scripts/ui/away_panel.gd").new()
 	away_panel.name = "AwayPanel"
 	$HUD.add_child(away_panel)
@@ -47,6 +51,24 @@ func _on_node_bought(id: String) -> void:
 		"stir": hud.toast("★ Turn the Heap! Press E at the bin with empty hands.")
 		"worms": hud.toast("★ Worm Bin! Every leaf now makes double Soil.")
 		"egg": hud.toast("★ A strange egg appeared by the bin… it will hatch soon.")
+
+
+## D40: the Egg hatches the first time you step into the Meadow; the Mossback runs to you.
+func _on_meadow_entered() -> void:
+	var e := Game.economy
+	if not e.egg_ready_to_hatch():
+		return
+	var at: Vector3 = bin.hatch_egg()
+	e.hatch("mossback")
+	critters.sync_creatures(at)
+	hud.toast("The Egg hatched! A Mossback is running to find you.\nWalk up to it with a load and press E to hand it over.", 4.0)
+	Game.save_game()
+
+
+func _on_creature_leveled(i: int, level: int) -> void:
+	var c: Dictionary = Game.economy.creatures[i]
+	hud.toast("%s reached level %d! It now carries %d." % [Creatures.species_name(c.species), level,
+		Game.economy.creature_capacity(i)], 2.0)
 
 
 ## Puts the player back where the save says, ignoring anything outside the yard.
@@ -345,6 +367,56 @@ func _smoke_test(shot: String) -> void:
 		player.head.rotation.x = -0.1
 		await _wait_frames(10)
 		_save_shot(shot.get_basename() + "_gate.png")
+
+	# 17. Walking into the Meadow hatched the Egg; hand the Mossback a load, it hauls it and levels up.
+	if e.creatures.size() != 1 or critters.creatures.size() != 1:
+		errors.append("Egg did not hatch a Mossback (%d creatures, %d in the world)" % [e.creatures.size(), critters.creatures.size()])
+	elif bin._egg != null:
+		errors.append("the Egg is still by the bin after hatching")
+	else:
+		var moss: Mossback = critters.creatures[0]
+		e.creatures[0].xp = Creatures.SPECIES.mossback.xp_for_level[1] - 1.0  # one delivery from level 2
+		e.pick_up(40, 10)
+		player.global_position = Vector3(30, 1, 6)
+		player.rotation = Vector3(0, PI, 0)  # facing +z, towards the Mossback
+		player.head.rotation = Vector3.ZERO
+		moss.global_position = Vector3(30, 0, 7.5)
+		moss.state = Mossback.State.FOLLOW
+		await _wait_physics(3)
+		if player.nearby != moss:
+			errors.append("Mossback is not the nearby interactable (%s)" % player.nearby)
+		if shot != "":
+			player.head.rotation.x = -0.45
+			await _wait_frames(5)
+			_save_shot(shot.get_basename() + "_mossback.png")
+		player.try_interact()
+		var given: int = e.creatures[0].carrying
+		if given != e.creature_capacity(0) or moss.state != Mossback.State.TO_BIN:
+			errors.append("hand-over failed: Mossback carrying %d, state %d" % [given, moss.state])
+		Engine.time_scale = 4.0
+		for i in 60:  # up to ~60 game seconds
+			await get_tree().create_timer(1.0).timeout
+			if moss.state == Mossback.State.FOLLOW:
+				break
+		Engine.time_scale = 1.0
+		if e.stats.leaves_by.mossback < given:
+			errors.append("Mossback did not deliver its load (credited %d)" % e.stats.leaves_by.mossback)
+		if e.creatures[0].level != 2:
+			errors.append("Mossback did not reach level 2 (level %d)" % e.creatures[0].level)
+		if moss.state != Mossback.State.FOLLOW or moss.global_position.distance_to(player.global_position) > 5.0:
+			errors.append("Mossback did not come back to you (state %d, %.1f m away)" % [moss.state, moss.global_position.distance_to(player.global_position)])
+
+	# 18. Creatures page: Q from the Stats page.
+	menu.open()
+	menu.show_page("stats")
+	Input.parse_input_event(q)
+	await _wait_frames(5)
+	if menu.page != "creatures":
+		errors.append("Q did not move from Stats to Creatures")
+	if shot != "":
+		_save_shot(shot.get_basename() + "_creatures.png")
+	menu.show_page("tree")
+	menu.close()
 	Game.delete_save()
 
 	print("SMOKE PASS" if errors.is_empty() else "SMOKE FAIL:\n  " + "\n  ".join(errors))

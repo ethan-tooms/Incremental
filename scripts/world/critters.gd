@@ -8,6 +8,8 @@ const BURROW_SPOTS := [Vector3(-7, 0, 4), Vector3(8, 0, 5), Vector3(-6, 0, -10),
 var bin: Node3D  # set by main.gd
 var bugs: Array[Mulchbug] = []
 var burrows: Array[WigglerBurrow] = []
+var player: Node3D  # set by main.gd; creatures follow it
+var creatures: Array[Mossback] = []
 
 
 func _ready() -> void:
@@ -27,3 +29,20 @@ func sync() -> void:
 		add_child(b)
 		b.position = BURROW_SPOTS[burrows.size()]
 		burrows.append(b)
+
+
+## Spawns a world creature for every hatched one (at `at`, or beside the player).
+func sync_creatures(at := Vector3.INF) -> void:
+	var e := Game.economy
+	while creatures.size() < e.creatures.size():
+		var m := Mossback.new()  # the only species so far (5c adds more)
+		m.index = creatures.size()
+		m.player = player
+		m.bin = bin
+		add_child(m)
+		if at.is_finite():
+			m.global_position = at
+		elif is_instance_valid(player):
+			m.global_position = player.global_position + player.global_basis.z * 2.5  # just behind you
+			m.global_position.y = 0.0
+		creatures.append(m)

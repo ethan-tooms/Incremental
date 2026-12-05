@@ -85,3 +85,5 @@ func test_meadow_pacing_targets() -> void:
 	assert_true(length > 40.0 * 60.0 and length < 75.0 * 60.0, "Meadow lasts 40–75 min after the gate (got %s)" % NumberFormat.duration(length))
 	assert_true(m.chute_at - m.gate_at > 3.0 * 60.0, "Compost Chute not bought at once (got %s)" % NumberFormat.duration(m.chute_at - m.gate_at))
 	assert_true(m.max_gap < 180.0, "never more than 3 min without a Meadow purchase (got %s)" % NumberFormat.duration(m.max_gap))
+	assert_true(m.moss_level >= 4, "Mossback reaches level 4–5 by the end of the Meadow (got %d)" % m.moss_level)
+	assert_true(m.moss_share > 0.1 and m.moss_share < 0.45, "Mossback hauls a real but not dominant share (got %s)" % m.moss_share)

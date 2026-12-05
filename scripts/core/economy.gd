@@ -11,6 +11,8 @@ signal queue_changed(queued: int)
 signal leaf_composted(value: float)
 signal upgrade_bought(id: String, level: int)
 signal stir_changed(active: bool)
+signal creature_hatched(index: int)
+signal creature_leveled(index: int, level: int)
 
 var soil := 0.0
 var carried := 0
@@ -36,6 +38,8 @@ var arrival_rate := 0.0
 var carried_clippings := 0
 var queued_clippings := 0.0
 var _arrived_this_tick := 0
+## Hatched creatures, plain data from Creatures.make() (saved). Empty until the Egg hatches.
+var creatures: Array[Dictionary] = []
 
 
 func _init() -> void:
@@ -345,6 +349,64 @@ func buy(id: String) -> bool:
 	return true
 
 
+# --- Creatures (Bucket 5b) --------------------------------------------------------------------
+
+## The Mystery Egg hatches the first time you step into the Meadow (D40, D47).
+func egg_ready_to_hatch() -> bool:
+	return levels.egg > 0 and meadow_open() and creatures.is_empty()
+
+
+## Adds a creature; returns its index.
+func hatch(species: String) -> int:
+	creatures.append(Creatures.make(species))
+	creature_hatched.emit(creatures.size() - 1)
+	return creatures.size() - 1
+
+
+func creature_capacity(i: int) -> int:
+	return Creatures.capacity(creatures[i].species, creatures[i].level)
+
+
+func creature_speed(i: int) -> float:
+	return Creatures.speed(creatures[i].species, creatures[i].level)
+
+
+## Moves as much of your load as fits onto creature i (clippings move in proportion).
+## Returns how many items moved.
+func give_to_creature(i: int) -> int:
+	var c: Dictionary = creatures[i]
+	var n := mini(carried, creature_capacity(i) - int(c.carrying))
+	if n <= 0:
+		return 0
+	var clips := roundi(float(carried_clippings) * n / carried)
+	clips = clampi(clips, maxi(0, n - (carried - carried_clippings)), mini(n, carried_clippings))
+	c.carrying += n
+	c.carrying_clips += clips
+	carried -= n
+	carried_clippings -= clips
+	carry_changed.emit(carried, carry_capacity())
+	return n
+
+
+## Creature i reached the bin: its load goes in, credited to its species, and it gains XP.
+## Returns how many items it delivered.
+func creature_deliver(i: int) -> int:
+	var c: Dictionary = creatures[i]
+	var n := int(c.carrying)
+	if n <= 0:
+		return 0
+	add_to_bin(n, c.species, int(c.carrying_clips))
+	c.carrying = 0
+	c.carrying_clips = 0
+	c.hauled += n
+	c.xp += n
+	var lv := Creatures.level_for_xp(c.species, c.xp)
+	if lv > c.level:
+		c.level = lv
+		creature_leveled.emit(i, lv)
+	return n
+
+
 # --- Save data -------------------------------------------------------------------------------
 
 ## Plain-data snapshot of everything this Economy owns (no objects, JSON-safe).
@@ -359,6 +421,7 @@ func to_dict() -> Dictionary:
 		"carried_clippings": carried_clippings,
 		"queued_clippings": queued_clippings,
 		"stats": stats.duplicate(true),
+		"creatures": creatures.duplicate(true),
 	}
 
 
@@ -401,6 +464,21 @@ func from_dict(d: Dictionary) -> void:
 	stats.leaves_composted = maxi(_int(st.get("leaves_composted", 0)), 0)
 	stats.stirs = maxi(_int(st.get("stirs", 0)), 0)
 	stats.play_time = maxf(_num(st.get("play_time", 0.0)), 0.0)
+	# Creatures (added in Bucket 5b). A load a creature was carrying is delivered on load.
+	creatures.clear()
+	var saved_creatures: Variant = d.get("creatures", [])
+	if saved_creatures is Array:
+		for raw in saved_creatures:
+			if not raw is Dictionary or not Creatures.SPECIES.has(raw.get("species", "")):
+				continue
+			var c := Creatures.make(raw.species)
+			c.xp = maxf(_num(raw.get("xp", 0.0)), 0.0)
+			c.level = Creatures.level_for_xp(c.species, c.xp)
+			c.hauled = maxi(_int(raw.get("hauled", 0)), 0)
+			c.carrying = clampi(_int(raw.get("carrying", 0)), 0, Creatures.capacity(c.species, c.level))
+			c.carrying_clips = clampi(_int(raw.get("carrying_clips", 0)), 0, c.carrying)
+			creatures.append(c)
+			creature_deliver(creatures.size() - 1)
 	soil_changed.emit(soil)
 	carry_changed.emit(carried, carry_capacity())
 	queue_changed.emit(queued)

@@ -104,13 +104,13 @@ func _process(delta: float) -> void:
 	_prompt.text = prompt
 
 
-func toast(text: String) -> void:
+func toast(text: String, hold := 1.2) -> void:
 	_toast.text = text
 	if _toast_tween:
 		_toast_tween.kill()
 	_toast.modulate.a = 1.0
 	_toast_tween = create_tween()
-	_toast_tween.tween_interval(1.2)
+	_toast_tween.tween_interval(hold)
 	_toast_tween.tween_property(_toast, "modulate:a", 0.0, 0.5)
 
 

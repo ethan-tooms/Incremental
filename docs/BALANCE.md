@@ -66,8 +66,23 @@ Backyard. Without the Compost Chute a Meadow trip to the bin is long (60 m round
 
 | Target | Simulated |
 |---|---|
-| The Meadow lasts a while: ~40–60 min from the gate to maxing every Meadow node | gate 1h 03m → maxed 2h 00m (57 min) |
-| Something to buy every 1–3 min | longest wait 2m 08s |
-| Compost Chute is a goal, not an instant buy | 9 min after the gate |
+| The Meadow lasts a while: ~40–60 min from the gate to maxing every Meadow node | gate 1h 03m → maxed 2h 05m (62 min) |
+| Something to buy every 1–3 min | longest wait 2m 47s |
+| Compost Chute is a goal, not an instant buy | 8 min after the gate |
 
 `tests/test_meadow.gd :: test_meadow_pacing_targets` guards these.
+
+## Mossback (Bucket 5b, DECISIONS D46, D47)
+The Egg hatches on the first Meadow trip. The simulated player hands the Mossback a load
+whenever their hands are full and it is back (1 s), instead of walking to the bin. It is away for
+its round trip (60 m from the Meadow, 18 m from the Backyard) at its level's speed.
+- Fixed stats per level (`Creatures.SPECIES`): carries 30 / 40 / 55 / 70 / 90, speed 2.6–3.8 m/s.
+- Levels from items delivered: 400 / 2,000 / 4,800 / 9,000.
+
+| Target | Simulated |
+|---|---|
+| Level 2 within ~5–10 min of hatching | 8 min |
+| Level 5 around the end of the Meadow | level 3 at 24 min, 4 at 40 min, 5 at 59 min after hatching |
+| A real helper, not the main earner | 28% of all Soil (whole run) |
+
+`tests/test_meadow.gd :: test_meadow_pacing_targets` also checks the Mossback's level and share.

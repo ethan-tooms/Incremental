@@ -13,7 +13,7 @@ func _ready() -> void:
 	Game.economy.leaf_composted.connect(_on_leaf_composted)
 	Game.economy.upgrade_bought.connect(_on_upgrade_bought)
 	_on_queue_changed(Game.economy.queued)
-	if Game.economy.levels.egg > 0:
+	if Game.economy.levels.egg > 0 and Game.economy.creatures.is_empty():
 		_show_egg(false)
 
 
@@ -104,7 +104,48 @@ func _on_upgrade_bought(id: String, _level: int) -> void:
 		_show_egg(true)
 
 
-## Mystery Egg keystone: an egg sits beside the bin (it hatches in Bucket 5).
+## The Egg hatches (Bucket 5b): it shakes, cracks into shell pieces and is gone.
+## Returns where it was, so the new creature can appear there.
+func hatch_egg() -> Vector3:
+	if _egg == null:
+		return global_position + Vector3(1.3, 0, 1.2)
+	var egg := _egg
+	_egg = null
+	var at := egg.global_position
+	at.y = 0.0
+	var shake := egg.create_tween()
+	for i in 6:
+		shake.tween_property(egg, "rotation:z", 0.35 if i % 2 == 0 else -0.35, 0.07)
+	shake.tween_property(egg, "scale", Vector3(1.25, 0.8, 1.25), 0.12)
+	shake.tween_callback(func():
+		_shell_burst(egg.global_position)
+		egg.queue_free())
+	return at
+
+
+func _shell_burst(at: Vector3) -> void:
+	for i in 8:
+		var piece := MeshInstance3D.new()
+		var m := BoxMesh.new()
+		m.size = Vector3(0.14, 0.03, 0.1)
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.93, 0.88, 0.72)
+		m.material = mat
+		piece.mesh = m
+		get_parent().add_child(piece)
+		piece.global_position = at
+		var a := TAU * i / 8.0
+		var land := at + Vector3(cos(a), 0, sin(a)) * randf_range(0.5, 1.0)
+		land.y = 0.02
+		var tw := piece.create_tween().set_parallel()
+		tw.tween_property(piece, "global_position", land, 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(piece, "rotation", Vector3(randf() * 6, randf() * 6, randf() * 6), 0.5)
+		tw.chain().tween_interval(4.0)
+		tw.chain().tween_property(piece, "scale", Vector3.ZERO, 0.6)
+		tw.chain().tween_callback(piece.queue_free)
+
+
+## Mystery Egg keystone: an egg sits beside the bin until it hatches (Bucket 5b).
 func _show_egg(animate: bool) -> void:
 	if _egg:
 		return

@@ -21,6 +21,7 @@ func _initialize() -> void:
 	print("Compost Chute at: ", NumberFormat.duration(m.chute_at) if is_finite(m.chute_at) else "never")
 	print("Meadow maxed at:  ", NumberFormat.duration(m.done_at) if is_finite(m.done_at) else "not within 4 h")
 	print("Meadow purchases: %d, longest wait %s" % [m.bought_after_gate, NumberFormat.duration(m.max_gap)])
+	print("Mossback:         level %d, hauled %d, %d%% of all Soil" % [m.moss_level, m.moss_hauled, roundi(m.moss_share * 100.0)])
 	quit()
 
 

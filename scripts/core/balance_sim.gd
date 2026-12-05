@@ -14,6 +14,9 @@ extends RefCounted
 ## - After the Garden Gate: each trip, the player picks the Meadow if enough clippings have
 ##   grown back (they're worth more), otherwise the Backyard. Meadow trips to the bin are long
 ##   (MEADOW_TRIP) until the Compost Chute (CHUTE_TRIP).
+## - The Egg hatches on the first Meadow trip. From then on, when hands are full and the
+##   Mossback is back, the player hands it a load (HANDOVER_TIME) instead of walking; it is away
+##   for its round trip to the bin, then levels up from what it delivered.
 ## These player constants are guesses; tune them against Ethan's real play.
 
 const AIM_TIME := 0.8  # seconds to aim and click one leaf
@@ -26,6 +29,7 @@ const CHUTE_TRIP := 8.0  # metres to the Compost Chute and back
 const CLIP_HOP := 1.5  # metres between clippings around a patch
 const MEADOW_NODES := ["gate", "shears", "patches", "sweet", "deep_pockets", "chute", "roomy"]
 const DT := 0.25
+const HANDOVER_TIME := 1.0
 
 var e := Economy.new()
 var t := 0.0
@@ -39,6 +43,8 @@ var _zone := "backyard"  # where the current trip gathers
 var _critter_owed := {"mulchbug": 0.0, "wiggler": 0.0}
 var _earned_window: Array[float] = []
 var _earned_sum := 0.0
+var _moss_away := 0.0  # seconds until the Mossback is back with you
+var _moss_half := 0.0  # when it reaches the bin
 
 
 ## Runs until `stop_at` is reached ("egg": the Mystery Egg is bought; "meadow": every Meadow
@@ -84,6 +90,11 @@ func _step() -> void:
 			_critter_owed[s] -= n
 			ground -= n
 			e.add_to_bin(n, s)
+	# The Mossback walks its load to the bin and back.
+	if not e.creatures.is_empty() and _moss_away > 0.0:
+		_moss_away -= DT
+		if _moss_away <= _moss_half and e.creatures[0].carrying > 0:
+			e.creature_deliver(0)  # halfway: it's at the bin
 	# The player acts.
 	_gather_left -= DT
 	if _gather_left <= 0.0:
@@ -96,7 +107,14 @@ func _step() -> void:
 			_choose_zone()  # hands are empty: pick where the next trip gathers
 		if _gather_left <= 0.0 and not _walking:
 			if not e.can_pick_up():
-				_start_trip()
+				if not e.creatures.is_empty() and _moss_away <= 0.0:
+					e.give_to_creature(0)
+					_moss_away = _moss_trip()
+					_moss_half = _moss_away / 2.0
+					_gather_left = HANDOVER_TIME
+					_choose_zone()  # hands have room again: pick where to gather next
+				else:
+					_start_trip()
 			elif _zone == "meadow":
 				if clip_ground >= 1.0:
 					var n := int(minf(clips_per_click(), clip_ground))
@@ -132,6 +150,13 @@ func _start_trip() -> void:
 func _choose_zone() -> void:
 	var enough := minf(e.carry_capacity() * 0.6, e.grass_patches() * Upgrades.CLIPPINGS_PER_PATCH * 0.6)
 	_zone = "meadow" if e.meadow_open() and clip_ground >= maxf(enough, 1.0) else "backyard"
+	if _zone == "meadow" and e.egg_ready_to_hatch():
+		e.hatch("mossback")
+
+
+## Seconds for the Mossback's round trip from where you gather to the bin.
+func _moss_trip() -> float:
+	return (MEADOW_TRIP if _zone == "meadow" else TRIP_DISTANCE) / e.creature_speed(0)
 
 
 ## Clippings grabbed per click: they cluster around patches, so the Rake grabs several.
@@ -230,7 +255,10 @@ func meadow_summary() -> Dictionary:
 		if p.t > gate:
 			max_gap = maxf(max_gap, p.t - prev)
 			prev = p.t
+	var moss_level := 0 if e.creatures.is_empty() else int(e.creatures[0].level)
+	var moss_share: float = e.stats.soil_by.mossback / maxf(e.lifetime_soil(), 1.0)
 	return {"gate_at": gate, "chute_at": bought_at("chute"), "done_at": t if meadow_done() else INF,
+		"moss_level": moss_level, "moss_share": moss_share, "moss_hauled": 0 if e.creatures.is_empty() else int(e.creatures[0].hauled),
 		"max_gap": max_gap, "bought_after_gate": purchases.filter(func(p): return p.t > gate).size()}
 
 

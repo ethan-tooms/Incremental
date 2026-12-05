@@ -1,5 +1,5 @@
 extends Control
-## Tab menu: Skill Tree page (Hands · Critters · Heap) and Stats page. Tab anywhere or E at
+## Tab menu: Skill Tree page, Stats page and Creatures page. Tab anywhere or E at
 ## the stand opens it; Tab / E / Esc closes; Q or the page buttons switch pages.
 ## Click a node (or focus it and press Enter) to buy.
 ## Hover or focus a node to see what it does, its price and how long until you can afford it.
@@ -35,8 +35,11 @@ var _tree_page: VBoxContainer
 var _stats_page: VBoxContainer
 var _tab_tree: Button
 var _tab_stats: Button
+var _creatures_page: VBoxContainer
+var _tab_creatures: Button
 var _footer: Label
 var page := "tree"
+const PAGES := ["tree", "stats", "creatures"]
 var _view: Control  # clipping window onto the tree canvas
 var pan := Vector2.ZERO
 var zoom := 1.0
@@ -74,6 +77,8 @@ func _ready() -> void:
 	_tab_stats = _tab_button("Stats", "stats")
 	header.add_child(_tab_tree)
 	header.add_child(_tab_stats)
+	_tab_creatures = _tab_button("Creatures", "creatures")
+	header.add_child(_tab_creatures)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(spacer)
@@ -173,6 +178,10 @@ func _ready() -> void:
 	_stats_page.visible = false
 	box.add_child(_stats_page)
 	_stats_page.custom_minimum_size.y = VIEW_SIZE.y + 30 + info.custom_minimum_size.y + 16
+	_creatures_page = preload("res://scripts/ui/creatures_page.gd").new()
+	_creatures_page.visible = false
+	box.add_child(_creatures_page)
+	_creatures_page.custom_minimum_size.y = _stats_page.custom_minimum_size.y
 
 	_footer = _label("", 14)
 	_footer.modulate = Color(1, 1, 1, 0.5)
@@ -198,19 +207,23 @@ func show_page(p: String) -> void:
 	page = p
 	_tree_page.visible = p == "tree"
 	_stats_page.visible = p == "stats"
+	_creatures_page.visible = p == "creatures"
+	_tab_creatures.button_pressed = p == "creatures"
 	_tab_tree.button_pressed = p == "tree"
 	_tab_stats.button_pressed = p == "stats"
 	if p == "tree":
-		_footer.text = "Click / Enter: buy  ·  Drag or WASD: pan  ·  Wheel: zoom  ·  Home: show all  ·  Q: Stats  ·  Tab / E / Esc: close  ·  ★ keystone"
+		_footer.text = "Click / Enter: buy  ·  Drag or WASD: pan  ·  Wheel: zoom  ·  Home: show all  ·  Q: next page  ·  Tab / E / Esc: close  ·  ★ keystone"
 	else:
-		_footer.text = "Q: Skill Tree  ·  Tab / E / Esc: close"
+		_footer.text = "Q: next page  ·  Tab / E / Esc: close"
 	_refresh()
 	if not visible:
 		return
 	if p == "tree":
 		_buttons[_selected].grab_focus()
-	else:
+	elif p == "stats":
 		_tab_stats.grab_focus()
+	else:
+		_tab_creatures.grab_focus()
 
 
 func close() -> void:
@@ -232,7 +245,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		close()
 		get_viewport().set_input_as_handled()
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_Q:
-		show_page("stats" if page == "tree" else "tree")
+		show_page(PAGES[(PAGES.find(page) + 1) % PAGES.size()])
 		get_viewport().set_input_as_handled()
 	elif event is InputEventKey and event.pressed and event.physical_keycode == KEY_HOME and page == "tree":
 		fit_all()
@@ -395,6 +408,8 @@ func _refresh() -> void:
 	var e := Game.economy
 	if _stats_page and _stats_page.visible:
 		_stats_page.refresh()
+	if _creatures_page and _creatures_page.visible:
+		_creatures_page.refresh()
 	_soil.text = "Soil  %s   (%s / s)" % [NumberFormat.format(e.soil), NumberFormat.format(e.soil_per_sec)]
 	for id in _buttons:
 		var b: Button = _buttons[id]
@@ -410,6 +425,7 @@ func _refresh() -> void:
 			sub = "Lv %d/%d" % [lv, def.max_level] if st == "owned" or st == "locked" \
 				else "Lv %d · %s" % [lv, NumberFormat.format(e.upgrade_cost(id))]
 		b.text = "%s%s\n%s" % [star, name_text, sub]
+		_fit_font(b, star + name_text)
 		var col: Color = {"owned": COL_OWNED, "ready": COL_READY, "open": COL_OPEN, "locked": COL_LOCKED}[st]
 		if st != "owned" and st != "locked" and lv > 0:
 			col = col.lerp(COL_OWNED, 0.35)  # partly levelled small nodes lean green
@@ -492,3 +508,12 @@ func _label(text: String, size: int) -> Label:
 	l.text = text
 	l.add_theme_font_size_override("font_size", size)
 	return l
+
+
+## Shrinks a node's font until its longest line fits (e.g. "★ Compost Chute").
+func _fit_font(b: Button, line: String) -> void:
+	var font := b.get_theme_font("font")
+	var size := 13
+	while size > 9 and font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > NODE_SIZE.x - 14:
+		size -= 1
+	b.add_theme_font_size_override("font_size", size)

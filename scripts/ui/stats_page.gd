@@ -6,6 +6,7 @@ const SOURCE_COLORS := {
 	"you": Color(0.6, 0.75, 0.3),
 	"mulchbug": Color(0.35, 0.6, 0.7),
 	"wiggler": Color(0.9, 0.5, 0.55),
+	"mossback": Color(0.45, 0.7, 0.35),
 }
 
 var _rows: Dictionary = {}  # source -> {bar, now, total}
@@ -73,7 +74,7 @@ func refresh() -> void:
 	var life := e.lifetime_soil()
 	for s in Upgrades.SOURCES:
 		var row: Dictionary = _rows[s]
-		var unlocked: bool = s == "you" or (s == "mulchbug" and e.mulchbug_count() > 0) or (s == "wiggler" and e.wiggler_count() > 0)
+		var unlocked := _source_unlocked(e, s)
 		var rate := maxf(e.source_rate[s], 0.0)
 		var share := rate / now_total if now_total > 0.0 else 0.0
 		row.bar.value = share * 100.0
@@ -100,10 +101,18 @@ func refresh() -> void:
 		"  ×2 Worm Bin" if e.levels.worms > 0 else "", e.bin_slots(), "" if e.bin_slots() == 1 else "s",
 		String.num(e.rot_time(), 2)]
 	var lb: Dictionary = e.stats.leaves_by
-	_lifetime.text = "Soil earned: %s   ·   Leaves composted: %s   ·   Gathered: you %s, Mulchbugs %s, Wigglers %s\nHeap turns: %d   ·   Time played: %s" % [
+	_lifetime.text = "Soil earned: %s   ·   Leaves composted: %s   ·   Gathered: you %s, Mulchbugs %s, Wigglers %s, Mossback %s\nHeap turns: %d   ·   Time played: %s" % [
 		NumberFormat.format(life), NumberFormat.format(e.stats.leaves_composted),
-		NumberFormat.format(lb.you), NumberFormat.format(lb.mulchbug), NumberFormat.format(lb.wiggler),
+		NumberFormat.format(lb.you), NumberFormat.format(lb.mulchbug), NumberFormat.format(lb.wiggler), NumberFormat.format(lb.mossback),
 		e.stats.stirs, NumberFormat.duration(e.stats.play_time)]
+
+
+func _source_unlocked(e: Economy, s: String) -> bool:
+	match s:
+		"you": return true
+		"mulchbug": return e.mulchbug_count() > 0
+		"wiggler": return e.wiggler_count() > 0
+	return e.creatures.any(func(c): return c.species == s)
 
 
 func _heading(text: String) -> Label:

@@ -26,18 +26,29 @@ A **3D, first-person** incremental game. You start out as a gardener with a comp
 
 ## 4. Core loop
 
+**The goal is to grow the world** (D48, D50). Composting is the engine that pays for it.
+
 ```
-Walk around → Pick up organic matter (carry limit) → Dump into compost bin
-     ↑                                                        ↓
-Buy upgrades / hatch creatures  ←  Earn Soil (currency)  ←  Compost breaks down over time
+Pick up leaves & clippings → Dump in the compost bin → Compost rots into Soil (currency)
+        ↑                                                         ↓
+Plants drop more matter ← Plants grow (water them) ← Buy seeds & plant them with compost
+                                    ↓
+           Sectors complete → Soil bonus + wildlife → 100% Growth opens the next ring
 ```
+
+The world is **one place that grows outward in rings**: the Backyard is in the middle, and
+when it reaches 100% Growth the fence comes down and the bare land around it (the Meadow,
+then the Woodland…) becomes the next ring to restore. Old rings keep living and producing.
 
 - **Active part:** walk around in first person, **click leaves to pick them up** (upgrades to hands and tools come later), and **press a key to dump** at the bin. Also carry capacity and timing your bin runs. You may also turn or stir the heap to speed it up.
 - **Semi-idle part:** creatures that hatch take over tasks such as gathering, carrying or stirring. The player's job shifts to managing, expanding and making choices.
 
 ## 5. Progression sketch (to be refined during buckets)
 
-| Stage | Zone | New things | Feel |
+Each ring is restored sector by sector (e.g. flower bed, lawn, hedge). Finishing a sector pays
+a Soil bonus, gives a lasting bonus and brings wildlife.
+
+| Stage | Ring | New things | Feel |
 |---|---|---|---|
 | 1 | Backyard | Leaves, rake, bigger bin, small helpers (Mulchbugs, Wigglers), a Mystery Egg | Mostly active, plus small helpers |
 | 2 | Meadow | First creatures hatch (gatherers) | Active plus first helpers |

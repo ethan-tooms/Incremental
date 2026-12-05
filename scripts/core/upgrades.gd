@@ -166,7 +166,7 @@ const DEFS := {
 	"roomy": {
 		"name": "Roomier Heap", "desc": "+1 bin slot (on top of Extra Bin Slot)", "branch": "meadow",
 		"kind": "small", "requires": ["patches"], "grid": Vector2(5, 6.3),
-		"base_cost": 15000.0, "cost_growth": 2.5, "max_level": 4,
+		"base_cost": 15000.0, "cost_growth": 2.3, "max_level": 4,
 		"base": 0.0, "per_level": 1.0, "mode": "add", "fmt": "+%d slots",
 	},
 }
@@ -183,8 +183,8 @@ const WIGGLER_INTERVAL := 5.0  # s between pulls
 const WIGGLER_RADIUS := 3.5  # m
 const WIGGLER_UPTIME := 0.75  # share of pulls that find a leaf in range (model only)
 ## Where leaves come from, for the stats page.
-const SOURCES := ["you", "mulchbug", "wiggler"]
-const SOURCE_NAMES := {"you": "You", "mulchbug": "Mulchbugs", "wiggler": "Wigglers"}
+const SOURCES := ["you", "mulchbug", "wiggler", "mossback"]
+const SOURCE_NAMES := {"you": "You", "mulchbug": "Mulchbugs", "wiggler": "Wigglers", "mossback": "Mossback"}
 
 ## Turn the Heap tuning.
 const STIR_MULTIPLIER := 3.0
